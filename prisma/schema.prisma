@@ -1,0 +1,210 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  OPERATOR
+}
+
+enum AccountNature {
+  ASSET
+  LIABILITY
+  INCOME
+  EXPENSE
+  EQUITY
+}
+
+enum DebtorCategory {
+  COMMON_FISH
+  EXOTIC_SEAFOOD
+}
+
+enum VoucherType {
+  JOURNAL
+  PAYMENT
+  RECEIPT
+  CONTRA
+}
+
+enum EntryType {
+  DEBIT
+  CREDIT
+}
+
+model Company {
+  id                   String             @id @default(cuid())
+  name                 String
+  overdueThresholdDays Int                @default(13)
+  workingCapitalPool   Decimal            @default(6500000) @db.Decimal(14, 2)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  users                User[]
+  accountGroups        AccountGroup[]
+  accountLedgers       AccountLedger[]
+  batches              DiscountingBatch[]
+  bills                ReceivableBill[]
+  vouchers             Voucher[]
+}
+
+model User {
+  id           String             @id @default(cuid())
+  companyId    String
+  email        String             @unique
+  name         String
+  passwordHash String
+  role         UserRole           @default(OPERATOR)
+  isActive     Boolean            @default(true)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  company      Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  batches      DiscountingBatch[]
+  vouchers     Voucher[]
+
+  @@index([companyId])
+}
+
+model AccountGroup {
+  id        String          @id @default(cuid())
+  companyId String
+  code      String
+  name      String
+  nature    AccountNature
+  createdAt DateTime        @default(now())
+
+  company   Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  ledgers   AccountLedger[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+}
+
+model AccountLedger {
+  id             String             @id @default(cuid())
+  companyId      String
+  groupId        String
+  systemCode     String?
+  name           String
+  phoneNumber    String?
+  debtorCategory DebtorCategory?
+  creditLimit    Decimal?           @db.Decimal(14, 2)
+  isSystem       Boolean            @default(false)
+  notes          String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  company        Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  group          AccountGroup       @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  batches        DiscountingBatch[] @relation("BatchSupplier")
+  bills          ReceivableBill[]   @relation("BillDebtor")
+  entries        VoucherEntry[]
+
+  @@unique([companyId, systemCode])
+  @@index([companyId, groupId])
+}
+
+model DiscountingBatch {
+  id               String           @id @default(cuid())
+  companyId        String
+  batchNo          String
+  date             DateTime         @db.Date
+  supplierId       String
+  commissionRate   Decimal          @db.Decimal(5, 2)
+  notes            String?
+  journalVoucherId String?          @unique
+  createdById      String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  company          Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  supplier         AccountLedger    @relation("BatchSupplier", fields: [supplierId], references: [id], onDelete: Restrict)
+  createdBy        User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  bills            ReceivableBill[]
+  vouchers         Voucher[]        @relation("BatchVouchers")
+
+  @@unique([companyId, batchNo])
+  @@index([companyId, date])
+}
+
+model ReceivableBill {
+  id                     String           @id @default(cuid())
+  companyId              String
+  batchId                String
+  billRefNo              String
+  billNo                 String
+  date                   DateTime         @db.Date
+  debtorId               String
+  amount                 Decimal          @db.Decimal(14, 2)
+  commissionRateOverride Decimal?         @db.Decimal(5, 2)
+  presentedDate          DateTime?        @db.Date
+  photoUrl               String?
+  notes                  String?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  company                Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  batch                  DiscountingBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  debtor                 AccountLedger    @relation("BillDebtor", fields: [debtorId], references: [id], onDelete: Restrict)
+  allocations            BillAllocation[]
+
+  @@unique([companyId, billRefNo])
+  @@index([companyId, batchId])
+  @@index([companyId, debtorId])
+  @@index([companyId, date])
+}
+
+model Voucher {
+  id               String            @id @default(cuid())
+  companyId        String
+  voucherNo        String
+  date             DateTime          @db.Date
+  type             VoucherType
+  narration        String
+  referenceBatchId String?
+  createdById      String?
+  createdAt        DateTime          @default(now())
+
+  company          Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  referenceBatch   DiscountingBatch? @relation("BatchVouchers", fields: [referenceBatchId], references: [id], onDelete: SetNull)
+  createdBy        User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  entries          VoucherEntry[]
+
+  @@unique([companyId, voucherNo])
+  @@index([companyId, date])
+  @@index([companyId, type])
+}
+
+model VoucherEntry {
+  id          String           @id @default(cuid())
+  voucherId   String
+  ledgerId    String
+  entryType   EntryType
+  amount      Decimal          @db.Decimal(14, 2)
+
+  voucher     Voucher          @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  ledger      AccountLedger    @relation(fields: [ledgerId], references: [id], onDelete: Restrict)
+  allocations BillAllocation[]
+
+  @@index([voucherId])
+  @@index([ledgerId])
+}
+
+model BillAllocation {
+  id               String         @id @default(cuid())
+  voucherEntryId   String
+  receivableBillId String
+  amount           Decimal        @db.Decimal(14, 2)
+
+  voucherEntry     VoucherEntry   @relation(fields: [voucherEntryId], references: [id], onDelete: Cascade)
+  receivableBill   ReceivableBill @relation(fields: [receivableBillId], references: [id], onDelete: Cascade)
+
+  @@index([voucherEntryId])
+  @@index([receivableBillId])
+}

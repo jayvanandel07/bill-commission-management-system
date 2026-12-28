@@ -1,0 +1,9 @@
+{
+  "install": "npm install --no-audit --no-fund && if [ ! -f .env ]; then cp .env.example .env; fi && npx prisma generate && if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then docker compose up -d db && sleep 3 && npx prisma db push --skip-generate && npx tsx prisma/seed.ts; fi",
+  "terminals": [
+    {
+      "name": "Dev Server",
+      "command": "npm run dev"
+    }
+  ]
+}
