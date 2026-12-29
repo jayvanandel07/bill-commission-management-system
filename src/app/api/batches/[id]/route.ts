@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireApiAdmin, requireApiAuth } from "@/lib/auth";
 import { getEnrichedBills, syncBatchJournalVoucherTx } from "@/lib/accounting";
+import { computeSupplierPaidAmount } from "@/lib/calculations";
 import { roundMoney, toISODateString } from "@/lib/format";
 
 const updateBatchSchema = z.object({
@@ -39,15 +40,7 @@ export async function GET(
   const totalCommission = roundMoney(bills.reduce((s, b) => s + b.commissionAmount, 0));
   const netPayable = roundMoney(totalValue - totalCommission);
 
-  let paidAmount = 0;
-  for (const v of batch.vouchers) {
-    if (v.type !== "PAYMENT") continue;
-    for (const e of v.entries) {
-      if (e.ledgerId === batch.supplierId && e.entryType === "DEBIT") {
-        paidAmount = roundMoney(paidAmount + Number(e.amount));
-      }
-    }
-  }
+  const paidAmount = computeSupplierPaidAmount(batch.vouchers, batch.supplierId);
   const balanceDue = Math.max(0, roundMoney(netPayable - paidAmount));
 
   const journalVoucher =

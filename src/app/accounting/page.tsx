@@ -3,18 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
-import { Modal, VoucherBadge } from "@/components/ui";
+import { ContraModal, ExpenseModal } from "@/components/AccountingModals";
+import { VoucherBadge } from "@/components/ui";
 import { formatINR, todayISTDateString } from "@/lib/format";
-
-interface VoucherRow {
-  id: string;
-  voucherNo: string;
-  date: string;
-  type: string;
-  narration: string;
-  totalAmount: number;
-  entries: Array<{ id: string; ledgerName: string; entryType: string; amount: number }>;
-}
+import type { VoucherRow } from "@/lib/types";
 
 interface TrialBalanceData {
   rows: Array<{
@@ -293,107 +285,27 @@ function AccountingContent({ role }: { role: "ADMIN" | "OPERATOR" }) {
         </div>
       )}
 
-      <Modal open={openExpense} title="Log Operating Expense" onClose={() => setOpenExpense(false)}>
-        <form onSubmit={handleExpense} className="space-y-3 text-xs">
-          <label className="block space-y-1">
-            <span className="text-[var(--muted)] font-medium">Narration</span>
-            <input
-              required
-              value={expDesc}
-              onChange={(e) => setExpDesc(e.target.value)}
-              placeholder="e.g. Daily fuel & crew wages"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="text-[var(--muted)] font-medium">Amount (₹)</span>
-              <input
-                type="number"
-                min="1"
-                step="0.01"
-                required
-                value={expAmt}
-                onChange={(e) => setExpAmt(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[var(--muted)] font-medium">Paid From</span>
-              <select
-                value={expAcct}
-                onChange={(e) => setExpAcct(e.target.value as "CASH" | "BANK")}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-              >
-                <option value="CASH">Cash-in-Hand</option>
-                <option value="BANK">Bank Account</option>
-              </select>
-            </label>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setOpenExpense(false)}
-              className="px-3 py-2 rounded-lg border border-[var(--border)]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
-            >
-              Post Expense
-            </button>
-          </div>
-        </form>
-      </Modal>
+      <ExpenseModal
+        open={openExpense}
+        onClose={() => setOpenExpense(false)}
+        onSubmit={handleExpense}
+        description={expDesc}
+        onDescriptionChange={setExpDesc}
+        amount={expAmt}
+        onAmountChange={setExpAmt}
+        account={expAcct}
+        onAccountChange={setExpAcct}
+      />
 
-      <Modal open={openContra} title="Cash ↔ Bank Transfer (CONTRA)" onClose={() => setOpenContra(false)}>
-        <form onSubmit={handleContra} className="space-y-3 text-xs">
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="text-[var(--muted)] font-medium">Direction</span>
-              <select
-                value={contraDir}
-                onChange={(e) =>
-                  setContraDir(e.target.value as "CASH_TO_BANK" | "BANK_TO_CASH")
-                }
-                className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-              >
-                <option value="CASH_TO_BANK">Cash → Bank Deposit</option>
-                <option value="BANK_TO_CASH">Bank → Cash Withdrawal</option>
-              </select>
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[var(--muted)] font-medium">Amount (₹)</span>
-              <input
-                type="number"
-                min="1"
-                step="0.01"
-                required
-                value={contraAmt}
-                onChange={(e) => setContraAmt(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-              />
-            </label>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setOpenContra(false)}
-              className="px-3 py-2 rounded-lg border border-[var(--border)]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
-            >
-              Post CONTRA Voucher
-            </button>
-          </div>
-        </form>
-      </Modal>
+      <ContraModal
+        open={openContra}
+        onClose={() => setOpenContra(false)}
+        onSubmit={handleContra}
+        direction={contraDir}
+        onDirectionChange={setContraDir}
+        amount={contraAmt}
+        onAmountChange={setContraAmt}
+      />
     </div>
   );
 }

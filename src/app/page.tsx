@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
+import { computeCreditExposure } from "@/lib/calculations";
 import { formatINR } from "@/lib/format";
 
 interface DashboardData {
@@ -169,10 +170,10 @@ function DashboardContent({ role }: { role: "ADMIN" | "OPERATOR" }) {
               <div className="text-xs text-[var(--muted)]">No open debtor exposure.</div>
             ) : (
               data.topRiskDebtors.map((d) => {
-                const pct = d.creditLimit
-                  ? Math.min(100, Math.round((d.amount / d.creditLimit) * 100))
-                  : 0;
-                const over = d.creditLimit !== null && d.amount > d.creditLimit;
+                const { utilizationPct: pct, isExceeded: over } = computeCreditExposure({
+                  currentExposure: d.amount,
+                  creditLimit: d.creditLimit,
+                });
                 return (
                   <Link
                     key={d.id}

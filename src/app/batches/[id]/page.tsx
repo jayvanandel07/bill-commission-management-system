@@ -4,61 +4,25 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
-import { Modal, StatusBadge } from "@/components/ui";
+import { AddBillModal } from "@/components/AddBillModal";
+import { SplitPaymentModal } from "@/components/SplitPaymentModal";
+import { StatusBadge } from "@/components/ui";
 import { formatINR, todayISTDateString } from "@/lib/format";
-
-interface BatchDetail {
-  id: string;
-  batchNo: string;
-  date: string;
-  supplierId: string;
-  supplierName: string;
-  commissionRate: number;
-  notes: string | null;
-  totalValue: number;
-  totalCommission: number | null;
-  netPayable: number;
-  paidAmount: number;
-  balanceDue: number;
-}
-
-interface BillItem {
-  id: string;
-  billRefNo: string;
-  billNo: string;
-  date: string;
-  debtorName: string;
-  amount: number;
-  effectiveRate: number;
-  commissionRateOverride: number | null;
-  balance: number;
-  status: string;
-  isOverdue: boolean;
-  photoUrl: string | null;
-}
-
-interface JournalVoucher {
-  voucherNo: string;
-  date: string;
-  narration: string;
-  entries: Array<{ id: string; ledgerName: string; entryType: string; amount: number }>;
-}
-
-interface DebtorLedger {
-  id: string;
-  name: string;
-  creditLimit: number | null;
-  netDr: number;
-}
+import type {
+  BatchBillItem,
+  BatchDetail,
+  DebtorLedgerOption,
+  JournalVoucherView,
+} from "@/lib/types";
 
 export default function BatchDetailPage() {
   const params = useParams<{ id: string }>();
   const batchId = params.id;
 
   const [batch, setBatch] = useState<BatchDetail | null>(null);
-  const [bills, setBills] = useState<BillItem[]>([]);
-  const [journal, setJournal] = useState<JournalVoucher | null>(null);
-  const [debtors, setDebtors] = useState<DebtorLedger[]>([]);
+  const [bills, setBills] = useState<BatchBillItem[]>([]);
+  const [journal, setJournal] = useState<JournalVoucherView | null>(null);
+  const [debtors, setDebtors] = useState<DebtorLedgerOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<{ type: "ok" | "warn" | "err"; text: string } | null>(null);
 
@@ -193,11 +157,6 @@ export default function BatchDetailPage() {
     setMessage({ type: "ok", text: "Bill deleted and JOURNAL voucher re-balanced." });
     await load();
   };
-
-  const selectedDebtor = debtors.find((d) => d.id === debtorId);
-  const projectedExposure = (selectedDebtor?.netDr ?? 0) + Number(amount || 0);
-  const showCreditWarning =
-    selectedDebtor?.creditLimit != null && projectedExposure > selectedDebtor.creditLimit;
 
   return (
     <AppShell
@@ -420,174 +379,40 @@ export default function BatchDetailPage() {
               </div>
             )}
 
-            <Modal
+            <AddBillModal
               open={openAddBill}
-              title="Add Receivable Bill"
               onClose={() => setOpenAddBill(false)}
-            >
-              <form onSubmit={handleAddBill} className="space-y-3 text-xs">
-                <label className="block space-y-1">
-                  <span className="text-[var(--muted)] font-medium">Debtor (Merchant)</span>
-                  <select
-                    required
-                    value={debtorId}
-                    onChange={(e) => setDebtorId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-                  >
-                    {debtors.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                        {d.creditLimit ? ` (Limit ${formatINR(d.creditLimit)})` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              onSubmit={handleAddBill}
+              saving={savingBill}
+              batchCommissionRate={batch.commissionRate}
+              debtors={debtors}
+              debtorId={debtorId}
+              onDebtorIdChange={setDebtorId}
+              billNo={billNo}
+              onBillNoChange={setBillNo}
+              amount={amount}
+              onAmountChange={setAmount}
+              rateOverride={rateOverride}
+              onRateOverrideChange={setRateOverride}
+              presentedDate={presentedDate}
+              onPresentedDateChange={setPresentedDate}
+              onPhotoFileChange={setPhotoFile}
+            />
 
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block space-y-1">
-                    <span className="text-[var(--muted)] font-medium">Bill No</span>
-                    <input
-                      required
-                      value={billNo}
-                      onChange={(e) => setBillNo(e.target.value)}
-                      placeholder="e.g. 1551"
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[var(--muted)] font-medium">Amount (₹)</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="1"
-                      required
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-                    />
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block space-y-1">
-                    <span className="text-[var(--muted)] font-medium">
-                      Commission Override % (optional)
-                    </span>
-                    <input
-                      type="number"
-                      step="0.05"
-                      min="0"
-                      max="50"
-                      placeholder={`Default ${batch.commissionRate}%`}
-                      value={rateOverride}
-                      onChange={(e) => setRateOverride(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[var(--muted)] font-medium">
-                      Presented Date (optional)
-                    </span>
-                    <input
-                      type="date"
-                      value={presentedDate}
-                      onChange={(e) => setPresentedDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-                    />
-                  </label>
-                </div>
-
-                <label className="block space-y-1">
-                  <span className="text-[var(--muted)] font-medium">
-                    Bill Photo (optional JPG/PNG/WebP/PDF)
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
-                    className="w-full text-xs"
-                  />
-                </label>
-
-                {showCreditWarning && (
-                  <div className="px-3 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-medium">
-                    Soft Warning: Projected exposure ({formatINR(projectedExposure)}) exceeds{" "}
-                    {selectedDebtor?.name}&apos;s limit ({formatINR(selectedDebtor?.creditLimit)}).
-                    You can still save.
-                  </div>
-                )}
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setOpenAddBill(false)}
-                    className="px-3 py-2 rounded-lg border border-[var(--border)]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingBill}
-                    className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium disabled:opacity-60"
-                  >
-                    {savingBill ? "Saving..." : "Save & Sync Journal"}
-                  </button>
-                </div>
-              </form>
-            </Modal>
-
-            <Modal
+            <SplitPaymentModal
               open={openPay}
               title="Pay Supplier (PAYMENT Voucher)"
+              summary={`${batch.supplierName} · Balance Due:`}
+              balanceAmount={batch.balanceDue}
+              cashAmount={cashAmount}
+              bankAmount={bankAmount}
+              onCashChange={setCashAmount}
+              onBankChange={setBankAmount}
               onClose={() => setOpenPay(false)}
-            >
-              <form onSubmit={handlePaySupplier} className="space-y-3 text-xs">
-                <div className="text-[var(--muted)]">
-                  {batch.supplierName} · Balance Due:{" "}
-                  <strong className="text-[var(--fg)]">{formatINR(batch.balanceDue)}</strong>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block space-y-1">
-                    <span className="text-[var(--muted)] font-medium">Cash-in-Hand (₹)</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={cashAmount}
-                      onChange={(e) => setCashAmount(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[var(--muted)] font-medium">Bank Account (₹)</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={bankAmount}
-                      onChange={(e) => setBankAmount(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-                    />
-                  </label>
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setOpenPay(false)}
-                    className="px-3 py-2 rounded-lg border border-[var(--border)]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingPay}
-                    className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium disabled:opacity-60"
-                  >
-                    {savingPay ? "Posting..." : "Post PAYMENT Voucher"}
-                  </button>
-                </div>
-              </form>
-            </Modal>
+              onSubmit={handlePaySupplier}
+              saving={savingPay}
+              submitLabel="Post PAYMENT Voucher"
+            />
           </>
         )
       }
