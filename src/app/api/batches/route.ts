@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
-import { computeBillCommission } from "@/lib/calculations";
+import { computeBillCommission, computeSupplierPaidAmount } from "@/lib/calculations";
 import { parseDateOnly, roundMoney, toISODateString, todayISTDateString } from "@/lib/format";
 
 const createBatchSchema = z.object({
@@ -44,14 +44,7 @@ export async function GET() {
     }
     const netPayable = roundMoney(totalValue - totalCommission);
 
-    let paidAmount = 0;
-    for (const v of batch.vouchers) {
-      for (const e of v.entries) {
-        if (e.ledgerId === batch.supplierId && e.entryType === "DEBIT") {
-          paidAmount = roundMoney(paidAmount + Number(e.amount));
-        }
-      }
-    }
+    const paidAmount = computeSupplierPaidAmount(batch.vouchers, batch.supplierId);
     const balanceDue = Math.max(0, roundMoney(netPayable - paidAmount));
 
     return {

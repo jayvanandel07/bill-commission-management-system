@@ -209,3 +209,54 @@ export function bucketBillAging(
 
   return { current0to3, watch4to12, critical13Plus };
 }
+
+export function computeCreditExposure(params: {
+  currentExposure: number;
+  additionalAmount?: number;
+  creditLimit: number | null | undefined;
+}): {
+  projectedExposure: number;
+  utilizationPct: number;
+  isExceeded: boolean;
+} {
+  const projectedExposure = roundMoney(
+    Number(params.currentExposure) + Number(params.additionalAmount ?? 0)
+  );
+  const limit = params.creditLimit ?? null;
+  if (limit === null || limit <= 0) {
+    return {
+      projectedExposure,
+      utilizationPct: 0,
+      isExceeded: limit !== null && projectedExposure > limit,
+    };
+  }
+  return {
+    projectedExposure,
+    utilizationPct: Math.min(100, Math.round((projectedExposure / limit) * 100)),
+    isExceeded: projectedExposure > limit,
+  };
+}
+
+export function sumBillBalances(bills: Array<{ balance: number }>): number {
+  return roundMoney(bills.reduce((sum, bill) => sum + Number(bill.balance), 0));
+}
+
+export function computeSupplierPaidAmount(
+  vouchers: Array<{
+    type?: string;
+    entries: Array<{ ledgerId: string; entryType: string; amount: unknown }>;
+  }>,
+  supplierId: string
+): number {
+  let paidAmount = 0;
+  for (const v of vouchers) {
+    if (v.type !== undefined && v.type !== "PAYMENT") continue;
+    for (const e of v.entries) {
+      if (e.ledgerId === supplierId && e.entryType === "DEBIT") {
+        paidAmount = roundMoney(paidAmount + Number(e.amount));
+      }
+    }
+  }
+  return paidAmount;
+}
+

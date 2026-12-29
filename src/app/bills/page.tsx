@@ -2,22 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { Modal, StatusBadge } from "@/components/ui";
+import { SplitPaymentModal } from "@/components/SplitPaymentModal";
+import { StatusBadge } from "@/components/ui";
 import { buildWhatsAppReminderUrl, formatINR, todayISTDateString } from "@/lib/format";
-
-interface BillRow {
-  id: string;
-  billRefNo: string;
-  billNo: string;
-  date: string;
-  debtorName: string;
-  debtorPhone: string | null;
-  amount: number;
-  balance: number;
-  ageDays: number;
-  status: string;
-  isOverdue: boolean;
-}
+import type { BillRow } from "@/lib/types";
 
 const FILTERS = ["ALL", "PENDING", "PRESENTED", "PARTIALLY_SETTLED", "SETTLED"];
 
@@ -248,63 +236,21 @@ export default function BillsPage() {
             </div>
           </div>
 
-          <Modal
+          <SplitPaymentModal
             open={!!payBill}
             title="Receive Payment (RECEIPT Voucher)"
+            summary={payBill ? `${payBill.debtorName} · ${payBill.billRefNo} · Balance:` : ""}
+            balanceAmount={payBill?.balance ?? 0}
+            cashAmount={cashAmount}
+            bankAmount={bankAmount}
+            onCashChange={setCashAmount}
+            onBankChange={setBankAmount}
             onClose={() => setPayBill(null)}
-          >
-            {payBill && (
-              <form onSubmit={(e) => handleReceive(e, refreshMe)} className="space-y-3 text-xs">
-                <div className="text-[var(--muted)]">
-                  {payBill.debtorName} · {payBill.billRefNo} · Balance:{" "}
-                  <strong className="text-[var(--fg)]">{formatINR(payBill.balance)}</strong>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block space-y-1">
-                    <span className="text-[var(--muted)] font-medium">Cash-in-Hand (₹)</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={cashAmount}
-                      onChange={(e) => setCashAmount(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[var(--muted)] font-medium">Bank Account (₹)</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={bankAmount}
-                      onChange={(e) => setBankAmount(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
-                    />
-                  </label>
-                </div>
-                <div className="text-[var(--muted)]">
-                  Partial payments automatically mark the bill PARTIALLY SETTLED.
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setPayBill(null)}
-                    className="px-3 py-2 rounded-lg border border-[var(--border)]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium disabled:opacity-60"
-                  >
-                    {saving ? "Posting..." : "Post RECEIPT Voucher"}
-                  </button>
-                </div>
-              </form>
-            )}
-          </Modal>
+            onSubmit={(e) => handleReceive(e, refreshMe)}
+            saving={saving}
+            submitLabel="Post RECEIPT Voucher"
+            helperText="Partial payments automatically mark the bill PARTIALLY SETTLED."
+          />
         </>
       )}
     </AppShell>
