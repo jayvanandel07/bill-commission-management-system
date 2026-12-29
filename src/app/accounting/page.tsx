@@ -218,7 +218,46 @@ function AccountingContent({ role }: { role: "ADMIN" | "OPERATOR" }) {
               {trial.balanced ? "Balanced (Dr === Cr)" : "Out of Balance"}
             </span>
           </div>
-          <div className="overflow-x-auto">
+          {/* Mobile Trial Balance Cards */}
+          <div className="md:hidden divide-y divide-[var(--border)]">
+            {trial.rows.map((r) => (
+              <div key={r.ledgerId} className="p-4 space-y-1.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm truncate">{r.name}</div>
+                    <div className="text-[var(--muted)]">{r.groupName}</div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <div className="text-[var(--muted)]">Debit (Dr)</div>
+                    <div className="tabular-nums font-medium">
+                      {r.debitBalance ? formatINR(r.debitBalance) : "—"}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[var(--muted)]">Credit (Cr)</div>
+                    <div className="tabular-nums font-medium">
+                      {r.creditBalance ? formatINR(r.creditBalance) : "—"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+            <div className="p-4 bg-[var(--bg)] grid grid-cols-2 gap-2 text-xs font-bold">
+              <div>
+                <div className="text-[var(--muted)] font-medium">Total Debit</div>
+                <div className="tabular-nums text-sm">{formatINR(trial.totalDebit)}</div>
+              </div>
+              <div className="text-right">
+                <div className="text-[var(--muted)] font-medium">Total Credit</div>
+                <div className="tabular-nums text-sm">{formatINR(trial.totalCredit)}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="bg-[var(--bg)] text-[var(--muted)]">
                 <tr>
@@ -293,8 +332,31 @@ function AccountingContent({ role }: { role: "ADMIN" | "OPERATOR" }) {
         </div>
       )}
 
-      <Modal open={openExpense} title="Log Operating Expense" onClose={() => setOpenExpense(false)}>
-        <form onSubmit={handleExpense} className="space-y-3 text-xs">
+      <Modal
+        open={openExpense}
+        title="Log Expense"
+        subtitle="Operating Expense Voucher"
+        onClose={() => setOpenExpense(false)}
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setOpenExpense(false)}
+              className="px-4 py-2.5 text-xs rounded-lg border border-[var(--border)]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="expense-form"
+              className="px-4 py-2.5 text-xs rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
+            >
+              Post Expense
+            </button>
+          </div>
+        }
+      >
+        <form id="expense-form" onSubmit={handleExpense} className="space-y-3 text-xs">
           <label className="block space-y-1">
             <span className="text-[var(--muted)] font-medium">Narration</span>
             <input
@@ -302,10 +364,10 @@ function AccountingContent({ role }: { role: "ADMIN" | "OPERATOR" }) {
               value={expDesc}
               onChange={(e) => setExpDesc(e.target.value)}
               placeholder="e.g. Daily fuel & crew wages"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+              className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
             />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-[var(--muted)] font-medium">Amount (₹)</span>
               <input
@@ -315,7 +377,7 @@ function AccountingContent({ role }: { role: "ADMIN" | "OPERATOR" }) {
                 required
                 value={expAmt}
                 onChange={(e) => setExpAmt(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
               />
             </label>
             <label className="block space-y-1">
@@ -323,34 +385,42 @@ function AccountingContent({ role }: { role: "ADMIN" | "OPERATOR" }) {
               <select
                 value={expAcct}
                 onChange={(e) => setExpAcct(e.target.value as "CASH" | "BANK")}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
               >
                 <option value="CASH">Cash-in-Hand</option>
                 <option value="BANK">Bank Account</option>
               </select>
             </label>
           </div>
-          <div className="flex justify-end gap-2 pt-2">
+        </form>
+      </Modal>
+
+      <Modal
+        open={openContra}
+        title="Cash ↔ Bank Transfer"
+        subtitle="CONTRA Voucher"
+        onClose={() => setOpenContra(false)}
+        footer={
+          <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setOpenExpense(false)}
-              className="px-3 py-2 rounded-lg border border-[var(--border)]"
+              onClick={() => setOpenContra(false)}
+              className="px-4 py-2.5 text-xs rounded-lg border border-[var(--border)]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
+              form="contra-form"
+              className="px-4 py-2.5 text-xs rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
             >
-              Post Expense
+              Post CONTRA Voucher
             </button>
           </div>
-        </form>
-      </Modal>
-
-      <Modal open={openContra} title="Cash ↔ Bank Transfer (CONTRA)" onClose={() => setOpenContra(false)}>
-        <form onSubmit={handleContra} className="space-y-3 text-xs">
-          <div className="grid grid-cols-2 gap-3">
+        }
+      >
+        <form id="contra-form" onSubmit={handleContra} className="space-y-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-[var(--muted)] font-medium">Direction</span>
               <select
@@ -358,7 +428,7 @@ function AccountingContent({ role }: { role: "ADMIN" | "OPERATOR" }) {
                 onChange={(e) =>
                   setContraDir(e.target.value as "CASH_TO_BANK" | "BANK_TO_CASH")
                 }
-                className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
               >
                 <option value="CASH_TO_BANK">Cash → Bank Deposit</option>
                 <option value="BANK_TO_CASH">Bank → Cash Withdrawal</option>
@@ -373,24 +443,9 @@ function AccountingContent({ role }: { role: "ADMIN" | "OPERATOR" }) {
                 required
                 value={contraAmt}
                 onChange={(e) => setContraAmt(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
               />
             </label>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setOpenContra(false)}
-              className="px-3 py-2 rounded-lg border border-[var(--border)]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
-            >
-              Post CONTRA Voucher
-            </button>
           </div>
         </form>
       </Modal>
@@ -400,7 +455,7 @@ function AccountingContent({ role }: { role: "ADMIN" | "OPERATOR" }) {
 
 export default function AccountingPage() {
   return (
-    <AppShell title="Tally Accounting" subtitle="Day Book · Trial Balance · Profit & Loss">
+    <AppShell title="Accounting" subtitle="Tally Books · Day Book, Trial Balance & P&L">
       {({ user }) => <AccountingContent role={user.role} />}
     </AppShell>
   );

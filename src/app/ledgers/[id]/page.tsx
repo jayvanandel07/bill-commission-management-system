@@ -54,7 +54,7 @@ export default function LedgerStatementPage() {
             href="/ledgers"
             className="inline-block text-xs text-[var(--primary)] hover:underline font-medium"
           >
-            ← Back to Party Ledgers
+            ← Back to Ledgers
           </Link>
 
           {loading || !ledger ? (
@@ -62,8 +62,8 @@ export default function LedgerStatementPage() {
           ) : (
             <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-[var(--border)] flex flex-wrap justify-between gap-2">
-                <div>
-                  <div className="font-semibold text-sm">{ledger.name}</div>
+                <div className="min-w-0">
+                  <div className="font-semibold text-sm truncate">{ledger.name}</div>
                   <div className="text-xs text-[var(--muted)]">
                     {ledger.groupName}
                     {ledger.creditLimit ? ` · Credit Limit ${formatINR(ledger.creditLimit)}` : ""}
@@ -74,7 +74,52 @@ export default function LedgerStatementPage() {
                   {ledger.closingBalance >= 0 ? "Dr" : "Cr"}
                 </div>
               </div>
-              <div className="overflow-x-auto">
+
+              {/* Mobile Statement Cards */}
+              <div className="md:hidden divide-y divide-[var(--border)]">
+                {statement.length === 0 ? (
+                  <div className="px-4 py-6 text-center text-xs text-[var(--muted)]">
+                    No vouchers posted yet.
+                  </div>
+                ) : (
+                  statement.map((s) => (
+                    <div key={s.id} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <VoucherBadge type={s.voucherType} />
+                          <span className="font-semibold truncate">{s.voucherNo}</span>
+                        </div>
+                        <span className="text-[var(--muted)] shrink-0">{s.date}</span>
+                      </div>
+                      <div className="text-[var(--muted)]">{s.narration}</div>
+                      <div className="grid grid-cols-3 gap-2 pt-1.5 border-t border-[var(--border)]/60">
+                        <div>
+                          <div className="text-[var(--muted)]">Dr</div>
+                          <div className="tabular-nums font-medium">
+                            {s.debit ? formatINR(s.debit) : "—"}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[var(--muted)]">Cr</div>
+                          <div className="tabular-nums font-medium">
+                            {s.credit ? formatINR(s.credit) : "—"}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-[var(--muted)]">Balance</div>
+                          <div className="tabular-nums font-semibold">
+                            {formatINR(Math.abs(s.runningBalance))}{" "}
+                            {s.runningBalance >= 0 ? "Dr" : "Cr"}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-xs text-left">
                   <thead className="bg-[var(--bg)] text-[var(--muted)]">
                     <tr>

@@ -115,12 +115,12 @@ export default function LedgersPage() {
 
   return (
     <AppShell
-      title="Party Ledgers"
-      subtitle="Sundry Debtors (Merchants) & Sundry Creditors (Suppliers)"
+      title="Ledgers"
+      subtitle="Party Ledgers (Debtors & Creditors)"
       headerAction={
         <button
           onClick={() => setOpenAdd(true)}
-          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] hover:opacity-90"
+          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] hover:opacity-90 whitespace-nowrap"
         >
           + Add Party
         </button>
@@ -132,13 +132,36 @@ export default function LedgersPage() {
             <div className="text-sm text-[var(--muted)]">Loading party ledgers...</div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {renderSection("Sundry Debtors (Merchants / Buyers)", debtors, true)}
-              {renderSection("Sundry Creditors (Suppliers / Fishermen)", creditors, false)}
+              {renderSection("Debtors (Merchants / Buyers)", debtors, true)}
+              {renderSection("Creditors (Suppliers / Fishermen)", creditors, false)}
             </div>
           )}
 
-          <Modal open={openAdd} title="Add Party Ledger" onClose={() => setOpenAdd(false)}>
-            <form onSubmit={handleCreate} className="space-y-3 text-xs">
+          <Modal
+            open={openAdd}
+            title="Add Party"
+            subtitle="Create a debtor or creditor ledger"
+            onClose={() => setOpenAdd(false)}
+            footer={
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOpenAdd(false)}
+                  className="px-4 py-2.5 text-xs rounded-lg border border-[var(--border)]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  form="add-party-form"
+                  className="px-4 py-2.5 text-xs rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
+                >
+                  Add Party
+                </button>
+              </div>
+            }
+          >
+            <form id="add-party-form" onSubmit={handleCreate} className="space-y-3 text-xs">
               {error && (
                 <div className="p-2 rounded border border-red-500/40 bg-red-500/10 text-red-600">
                   {error}
@@ -150,10 +173,10 @@ export default function LedgersPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                 />
               </label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block space-y-1">
                   <span className="text-[var(--muted)] font-medium">Account Group</span>
                   <select
@@ -161,7 +184,7 @@ export default function LedgersPage() {
                     onChange={(e) =>
                       setGroupCode(e.target.value as "SUNDRY_DEBTORS" | "SUNDRY_CREDITORS")
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                    className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                   >
                     <option value="SUNDRY_DEBTORS">Sundry Debtor (Merchant)</option>
                     <option value="SUNDRY_CREDITORS">Sundry Creditor (Supplier)</option>
@@ -173,12 +196,12 @@ export default function LedgersPage() {
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
                     placeholder="10-digit mobile"
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                    className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                   />
                 </label>
               </div>
               {groupCode === "SUNDRY_DEBTORS" && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
                     <span className="text-[var(--muted)] font-medium">Credit Limit (₹)</span>
                     <input
@@ -186,7 +209,7 @@ export default function LedgersPage() {
                       min="0"
                       value={creditLimit}
                       onChange={(e) => setCreditLimit(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                      className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -196,7 +219,7 @@ export default function LedgersPage() {
                       onChange={(e) =>
                         setDebtorCategory(e.target.value as "COMMON_FISH" | "EXOTIC_SEAFOOD")
                       }
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                      className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                     >
                       <option value="COMMON_FISH">Common Fish</option>
                       <option value="EXOTIC_SEAFOOD">Exotic Seafood</option>
@@ -204,21 +227,6 @@ export default function LedgersPage() {
                   </label>
                 </div>
               )}
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setOpenAdd(false)}
-                  className="px-3 py-2 rounded-lg border border-[var(--border)]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
-                >
-                  Create Ledger
-                </button>
-              </div>
             </form>
           </Modal>
         </>

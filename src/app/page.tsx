@@ -229,7 +229,7 @@ function DashboardContent({ role }: { role: "ADMIN" | "OPERATOR" }) {
             href="/accounting"
             className="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)] font-medium"
           >
-            Open Books →
+            Open Accounting →
           </Link>
         </div>
       </div>
@@ -240,14 +240,14 @@ function DashboardContent({ role }: { role: "ADMIN" | "OPERATOR" }) {
 export default function DashboardPage() {
   return (
     <AppShell
-      title="Executive Dashboard"
-      subtitle="Tally-backed overview · INR · IST"
+      title="Dashboard"
+      subtitle="Executive Overview · INR · IST"
       headerAction={
         <Link
           href="/batches"
-          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] hover:opacity-90"
+          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] hover:opacity-90 whitespace-nowrap"
         >
-          + Discounting Batch
+          + New Batch
         </Link>
       }
     >

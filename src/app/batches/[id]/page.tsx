@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Modal, StatusBadge } from "@/components/ui";
+import { Camera } from "lucide-react";
 import { formatINR, todayISTDateString } from "@/lib/format";
 
 interface BatchDetail {
@@ -223,7 +224,7 @@ export default function BatchDetailPage() {
               href="/batches"
               className="inline-block text-xs text-[var(--primary)] hover:underline font-medium"
             >
-              ← Back to Discounting Batches
+              ← Back to Batches
             </Link>
 
             {message && (
@@ -256,7 +257,7 @@ export default function BatchDetailPage() {
                       setBankAmount(String(batch.balanceDue));
                       setOpenPay(true);
                     }}
-                    className="text-xs px-3 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
+                    className="w-full sm:w-auto text-xs px-3 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
                   >
                     Pay Supplier ({formatINR(batch.balanceDue)})
                   </button>
@@ -304,11 +305,81 @@ export default function BatchDetailPage() {
             </div>
 
             <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
-                <h2 className="text-sm font-semibold">Receivable Bills ({bills.length})</h2>
-                <span className="text-xs text-[var(--muted)]">Parent-child enforced</span>
+              <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">Bills ({bills.length})</h2>
+                <span className="text-xs text-[var(--muted)]">Receivable Bills</span>
               </div>
-              <div className="overflow-x-auto">
+
+              {/* Mobile Batch Bills Cards */}
+              <div className="md:hidden divide-y divide-[var(--border)]">
+                {bills.length === 0 ? (
+                  <div className="px-4 py-6 text-center text-xs text-[var(--muted)]">
+                    No bills added yet. Tap &ldquo;+ Add Bill&rdquo; to record one.
+                  </div>
+                ) : (
+                  bills.map((b) => (
+                    <div key={b.id} className="p-4 space-y-2.5 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm truncate">{b.debtorName}</div>
+                          <div className="text-[var(--muted)]">
+                            {b.billRefNo} <span className="opacity-80">#{b.billNo}</span>
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded bg-[var(--accent)] font-medium tabular-nums shrink-0">
+                          {b.effectiveRate}%{b.commissionRateOverride !== null ? " *" : ""}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <div className="text-[var(--muted)]">Amount</div>
+                          <div className="font-medium tabular-nums">{formatINR(b.amount)}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-[var(--muted)]">Balance</div>
+                          <div
+                            className={`font-bold tabular-nums ${
+                              b.balance > 0
+                                ? "text-red-600 dark:text-red-400"
+                                : "text-emerald-600 dark:text-emerald-400"
+                            }`}
+                          >
+                            {formatINR(b.balance)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <StatusBadge status={b.status} isOverdue={b.isOverdue} />
+                        <div className="flex items-center gap-3 shrink-0">
+                          {b.photoUrl && (
+                            <a
+                              href={b.photoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[var(--primary)] hover:underline font-medium"
+                            >
+                              Photo
+                            </a>
+                          )}
+                          {user.role === "ADMIN" && (
+                            <button
+                              onClick={() => handleDeleteBill(b.id)}
+                              className="text-red-600 dark:text-red-400 hover:underline font-medium"
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop Batch Bills Table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-xs text-left">
                   <thead className="bg-[var(--bg)] text-[var(--muted)]">
                     <tr>
@@ -384,16 +455,35 @@ export default function BatchDetailPage() {
             </div>
 
             {user.role === "ADMIN" && journal && (
-              <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+              <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-sm font-semibold">
-                    Auto-Posted Tally Journal Voucher ({journal.voucherNo})
+                    Journal Voucher ({journal.voucherNo})
                   </div>
                   <span className="text-xs px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-700 dark:text-emerald-400 font-medium">
                     Balanced Dr === Cr
                   </span>
                 </div>
-                <div className="overflow-x-auto">
+
+                {/* Mobile Journal Rows */}
+                <div className="md:hidden divide-y divide-[var(--border)] text-xs">
+                  {journal.entries.map((e) => (
+                    <div key={e.id} className="py-2 flex items-center justify-between gap-2">
+                      <span className="truncate">
+                        <span className="font-semibold text-[var(--muted)] mr-1.5">
+                          {e.entryType === "DEBIT" ? "Dr" : "Cr"}
+                        </span>
+                        {e.ledgerName}
+                      </span>
+                      <span className="tabular-nums font-medium shrink-0">
+                        {formatINR(e.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Journal Table */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead className="text-[var(--muted)] border-b border-[var(--border)]">
                       <tr>
@@ -422,17 +512,37 @@ export default function BatchDetailPage() {
 
             <Modal
               open={openAddBill}
-              title="Add Receivable Bill"
+              title="Add Bill"
+              subtitle="Receivable Bill · Auto-syncs Tally JOURNAL"
               onClose={() => setOpenAddBill(false)}
+              footer={
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOpenAddBill(false)}
+                    className="px-4 py-2.5 text-xs rounded-lg border border-[var(--border)]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    form="add-bill-form"
+                    disabled={savingBill}
+                    className="px-4 py-2.5 text-xs rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium disabled:opacity-60"
+                  >
+                    {savingBill ? "Saving..." : "Save & Sync Journal"}
+                  </button>
+                </div>
+              }
             >
-              <form onSubmit={handleAddBill} className="space-y-3 text-xs">
+              <form id="add-bill-form" onSubmit={handleAddBill} className="space-y-3 text-xs">
                 <label className="block space-y-1">
                   <span className="text-[var(--muted)] font-medium">Debtor (Merchant)</span>
                   <select
                     required
                     value={debtorId}
                     onChange={(e) => setDebtorId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                    className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                   >
                     {debtors.map((d) => (
                       <option key={d.id} value={d.id}>
@@ -443,7 +553,7 @@ export default function BatchDetailPage() {
                   </select>
                 </label>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
                     <span className="text-[var(--muted)] font-medium">Bill No</span>
                     <input
@@ -451,7 +561,7 @@ export default function BatchDetailPage() {
                       value={billNo}
                       onChange={(e) => setBillNo(e.target.value)}
                       placeholder="e.g. 1551"
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                      className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -463,12 +573,12 @@ export default function BatchDetailPage() {
                       required
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                      className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                     />
                   </label>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
                     <span className="text-[var(--muted)] font-medium">
                       Commission Override % (optional)
@@ -481,7 +591,7 @@ export default function BatchDetailPage() {
                       placeholder={`Default ${batch.commissionRate}%`}
                       value={rateOverride}
                       onChange={(e) => setRateOverride(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                      className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -492,22 +602,29 @@ export default function BatchDetailPage() {
                       type="date"
                       value={presentedDate}
                       onChange={(e) => setPresentedDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                      className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                     />
                   </label>
                 </div>
 
-                <label className="block space-y-1">
-                  <span className="text-[var(--muted)] font-medium">
-                    Bill Photo (optional JPG/PNG/WebP/PDF)
+                <div className="space-y-1">
+                  <span className="block text-[var(--muted)] font-medium">
+                    Bill Photo (optional)
                   </span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
-                    className="w-full text-xs"
-                  />
-                </label>
+                  <label className="flex items-center justify-center gap-2 w-full px-3 py-3 rounded-lg border border-dashed border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--accent)]/60 cursor-pointer text-xs font-medium transition">
+                    <Camera className="w-4 h-4 shrink-0" />
+                    <span className="truncate">
+                      {photoFile ? photoFile.name : "Take Photo or Choose File"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      capture="environment"
+                      onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
 
                 {showCreditWarning && (
                   <div className="px-3 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-medium">
@@ -516,37 +633,40 @@ export default function BatchDetailPage() {
                     You can still save.
                   </div>
                 )}
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setOpenAddBill(false)}
-                    className="px-3 py-2 rounded-lg border border-[var(--border)]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingBill}
-                    className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium disabled:opacity-60"
-                  >
-                    {savingBill ? "Saving..." : "Save & Sync Journal"}
-                  </button>
-                </div>
               </form>
             </Modal>
 
             <Modal
               open={openPay}
-              title="Pay Supplier (PAYMENT Voucher)"
+              title="Pay Supplier"
+              subtitle="PAYMENT Voucher"
               onClose={() => setOpenPay(false)}
+              footer={
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOpenPay(false)}
+                    className="px-4 py-2.5 text-xs rounded-lg border border-[var(--border)]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    form="pay-supplier-form"
+                    disabled={savingPay}
+                    className="px-4 py-2.5 text-xs rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium disabled:opacity-60"
+                  >
+                    {savingPay ? "Posting..." : "Post PAYMENT Voucher"}
+                  </button>
+                </div>
+              }
             >
-              <form onSubmit={handlePaySupplier} className="space-y-3 text-xs">
+              <form id="pay-supplier-form" onSubmit={handlePaySupplier} className="space-y-3 text-xs">
                 <div className="text-[var(--muted)]">
                   {batch.supplierName} · Balance Due:{" "}
                   <strong className="text-[var(--fg)]">{formatINR(batch.balanceDue)}</strong>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
                     <span className="text-[var(--muted)] font-medium">Cash-in-Hand (₹)</span>
                     <input
@@ -555,7 +675,7 @@ export default function BatchDetailPage() {
                       step="0.01"
                       value={cashAmount}
                       onChange={(e) => setCashAmount(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                      className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -566,25 +686,9 @@ export default function BatchDetailPage() {
                       step="0.01"
                       value={bankAmount}
                       onChange={(e) => setBankAmount(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                      className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                     />
                   </label>
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setOpenPay(false)}
-                    className="px-3 py-2 rounded-lg border border-[var(--border)]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingPay}
-                    className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium disabled:opacity-60"
-                  >
-                    {savingPay ? "Posting..." : "Post PAYMENT Voucher"}
-                  </button>
                 </div>
               </form>
             </Modal>

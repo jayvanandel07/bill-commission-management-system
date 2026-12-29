@@ -94,12 +94,12 @@ export default function BatchesPage() {
 
   return (
     <AppShell
-      title="Discounting Batches"
-      subtitle="Create a supplier batch, then add Receivable Bills inside it"
+      title="Batches"
+      subtitle="Discounting Batches · Add supplier batches & bills"
       headerAction={
         <button
           onClick={() => setOpenCreate(true)}
-          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] hover:opacity-90"
+          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] hover:opacity-90 whitespace-nowrap"
         >
           + New Batch
         </button>
@@ -165,10 +165,30 @@ export default function BatchesPage() {
 
           <Modal
             open={openCreate}
-            title="Create Discounting Batch"
+            title="New Batch"
+            subtitle="Create a supplier discounting batch"
             onClose={() => setOpenCreate(false)}
+            footer={
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOpenCreate(false)}
+                  className="px-4 py-2.5 text-xs rounded-lg border border-[var(--border)]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  form="new-batch-form"
+                  disabled={saving}
+                  className="px-4 py-2.5 text-xs rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium disabled:opacity-60"
+                >
+                  {saving ? "Creating..." : "Create Batch"}
+                </button>
+              </div>
+            }
           >
-            <form onSubmit={handleCreate} className="space-y-3 text-xs">
+            <form id="new-batch-form" onSubmit={handleCreate} className="space-y-3 text-xs">
               {error && (
                 <div className="p-2 rounded border border-red-500/40 bg-red-500/10 text-red-600">
                   {error}
@@ -182,7 +202,7 @@ export default function BatchesPage() {
                   required
                   value={supplierId}
                   onChange={(e) => setSupplierId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                 >
                   {suppliers.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -191,7 +211,7 @@ export default function BatchesPage() {
                   ))}
                 </select>
               </label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block space-y-1">
                   <span className="text-[var(--muted)] font-medium">Date</span>
                   <input
@@ -199,7 +219,7 @@ export default function BatchesPage() {
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                    className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                   />
                 </label>
                 <label className="block space-y-1">
@@ -212,7 +232,7 @@ export default function BatchesPage() {
                     required
                     value={commissionRate}
                     onChange={(e) => setCommissionRate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                    className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                   />
                 </label>
               </div>
@@ -222,25 +242,9 @@ export default function BatchesPage() {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="e.g. Morning squid & prawn auction"
-                  className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                 />
               </label>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setOpenCreate(false)}
-                  className="px-3 py-2 rounded-lg border border-[var(--border)]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium disabled:opacity-60"
-                >
-                  {saving ? "Creating..." : "Create & Add Bills"}
-                </button>
-              </div>
             </form>
           </Modal>
         </>

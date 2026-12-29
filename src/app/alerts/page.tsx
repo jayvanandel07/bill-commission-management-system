@@ -70,8 +70,8 @@ export default function AlertsPage() {
 
   return (
     <AppShell
-      title="Overdue Alerts"
-      subtitle="All unpaid Receivable Bills past your overdue threshold"
+      title="Alerts"
+      subtitle="Overdue Bills · Past your threshold"
     >
       {({ company, refreshMe }) => (
         <>
@@ -81,7 +81,7 @@ export default function AlertsPage() {
                 {bills.length} Overdue Bill(s) (≥ {company?.overdueThresholdDays ?? 13} Days)
               </div>
               <div className="text-xs text-[var(--muted)]">
-                Includes PENDING, PRESENTED, and PARTIALLY SETTLED unpaid bills.
+                Includes Pending, Presented, and Partially Settled unpaid bills.
               </div>
             </div>
             <div className="text-xl font-bold tabular-nums text-red-600 dark:text-red-400">
@@ -103,13 +103,13 @@ export default function AlertsPage() {
                   className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="font-semibold text-sm">{b.debtorName}</div>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm truncate">{b.debtorName}</div>
                       <div className="text-xs text-[var(--muted)]">
                         {b.billRefNo} (#{b.billNo}) · Issued {b.date}
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold border border-red-500/50 text-red-600 dark:text-red-400 tabular-nums">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold border border-red-500/50 text-red-600 dark:text-red-400 tabular-nums shrink-0">
                       {b.ageDays}d
                     </span>
                   </div>
@@ -126,7 +126,7 @@ export default function AlertsPage() {
                         setCashAmount("0");
                         setBankAmount(String(b.balance));
                       }}
-                      className="flex-1 text-xs py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
+                      className="flex-1 text-xs py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
                     >
                       Receive Payment
                     </button>
@@ -143,9 +143,9 @@ export default function AlertsPage() {
                       })}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 text-center text-xs py-2 rounded-lg border border-emerald-500/40 text-emerald-700 dark:text-emerald-400 font-medium hover:bg-emerald-500/10"
+                      className="flex-1 text-center text-xs py-2.5 rounded-lg border border-emerald-500/40 text-emerald-700 dark:text-emerald-400 font-medium hover:bg-emerald-500/10"
                     >
-                      WhatsApp Reminder
+                      WhatsApp
                     </a>
                   </div>
                 </div>
@@ -155,16 +155,42 @@ export default function AlertsPage() {
 
           <Modal
             open={!!payBill}
-            title="Receive Payment (RECEIPT Voucher)"
+            title="Receive Payment"
+            subtitle="RECEIPT Voucher"
             onClose={() => setPayBill(null)}
+            footer={
+              payBill ? (
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPayBill(null)}
+                    className="px-4 py-2.5 text-xs rounded-lg border border-[var(--border)]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    form="alert-receive-form"
+                    disabled={saving}
+                    className="px-4 py-2.5 text-xs rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium disabled:opacity-60"
+                  >
+                    {saving ? "Posting..." : "Post RECEIPT Voucher"}
+                  </button>
+                </div>
+              ) : null
+            }
           >
             {payBill && (
-              <form onSubmit={(e) => handleReceive(e, refreshMe)} className="space-y-3 text-xs">
+              <form
+                id="alert-receive-form"
+                onSubmit={(e) => handleReceive(e, refreshMe)}
+                className="space-y-3 text-xs"
+              >
                 <div className="text-[var(--muted)]">
                   {payBill.debtorName} · {payBill.billRefNo} · Balance:{" "}
                   <strong className="text-[var(--fg)]">{formatINR(payBill.balance)}</strong>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
                     <span className="text-[var(--muted)] font-medium">Cash-in-Hand (₹)</span>
                     <input
@@ -173,7 +199,7 @@ export default function AlertsPage() {
                       step="0.01"
                       value={cashAmount}
                       onChange={(e) => setCashAmount(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                      className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -184,25 +210,9 @@ export default function AlertsPage() {
                       step="0.01"
                       value={bankAmount}
                       onChange={(e) => setBankAmount(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                      className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
                     />
                   </label>
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setPayBill(null)}
-                    className="px-3 py-2 rounded-lg border border-[var(--border)]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
-                  >
-                    {saving ? "Posting..." : "Post RECEIPT Voucher"}
-                  </button>
                 </div>
               </form>
             )}

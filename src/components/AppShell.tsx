@@ -14,7 +14,10 @@ import {
   LogOut,
   Moon,
   Sun,
+  MoreHorizontal,
+  ChevronRight,
 } from "lucide-react";
+import { Modal } from "@/components/ui";
 
 export interface CurrentUser {
   userId: string;
@@ -51,6 +54,7 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
   const [overdueCount, setOverdueCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [isDark, setIsDark] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const loadMe = async () => {
     try {
@@ -74,6 +78,10 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [pathname]);
+
   const toggleTheme = () => {
     const next = !isDark;
     setIsDark(next);
@@ -86,6 +94,7 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
   };
 
   const handleLogout = async () => {
+    setMoreOpen(false);
     await fetch("/api/auth/logout", { method: "POST" });
     router.replace("/login");
   };
@@ -98,24 +107,40 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
     );
   }
 
-  const navItems = [
-    { href: "/", label: "Dashboard", short: "Home", icon: LayoutDashboard, adminOnly: true },
-    { href: "/batches", label: "Discounting Batches", short: "Batches", icon: Layers },
-    { href: "/bills", label: "Receivable Bills", short: "Bills", icon: ReceiptText },
+  const allNavItems = [
+    { href: "/", label: "Dashboard", icon: LayoutDashboard, adminOnly: true },
+    { href: "/batches", label: "Batches", icon: Layers },
+    { href: "/bills", label: "Bills", icon: ReceiptText },
     {
       href: "/alerts",
-      label: "Overdue Alerts",
-      short: "Alerts",
+      label: "Alerts",
       icon: AlertTriangle,
       badge: overdueCount,
     },
-    { href: "/accounting", label: "Accounting", short: "Books", icon: Scale, adminOnly: true },
-    { href: "/ledgers", label: "Party Ledgers", short: "Parties", icon: Users },
-    { href: "/settings", label: "Settings", short: "Setup", icon: Settings, adminOnly: true },
-  ].filter((i) => !i.adminOnly || user.role === "ADMIN");
+    { href: "/ledgers", label: "Ledgers", icon: Users },
+    { href: "/accounting", label: "Accounting", icon: Scale, adminOnly: true },
+    { href: "/settings", label: "Settings", icon: Settings, adminOnly: true },
+  ];
+
+  const navItems = allNavItems.filter((i) => !i.adminOnly || user.role === "ADMIN");
+
+  const primaryHrefs =
+    user.role === "ADMIN"
+      ? ["/", "/batches", "/bills", "/alerts"]
+      : ["/batches", "/bills", "/alerts", "/ledgers"];
+
+  const mobilePrimaryItems = primaryHrefs
+    .map((href) => navItems.find((item) => item.href === href))
+    .filter((item): item is (typeof navItems)[number] => Boolean(item));
+
+  const mobileMoreItems = navItems.filter((item) => !primaryHrefs.includes(item.href));
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
+
+  const isMoreActive = mobileMoreItems.some((item) => isActive(item.href));
+
+  const badgeLabel = (count: number) => (count > 9 ? "9+" : String(count));
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
@@ -153,7 +178,7 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
                 </span>
                 {item.badge ? (
                   <span className="text-xs px-1.5 py-0.5 rounded-full bg-red-600 text-white font-semibold tabular-nums">
-                    {item.badge}
+                    {badgeLabel(item.badge)}
                   </span>
                 ) : null}
               </Link>
@@ -186,8 +211,8 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col pb-20 md:pb-8">
-        <header className="sticky top-0 z-20 bg-[var(--card)] border-b border-[var(--border)] px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="flex-1 min-w-0 flex flex-col pb-24 md:pb-8">
+        <header className="sticky top-0 z-20 bg-[var(--card)] border-b border-[var(--border)] px-4 md:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="md:hidden w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] flex items-center justify-center font-bold text-xs shrink-0">
               HB
@@ -200,23 +225,7 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggleTheme}
-              className="md:hidden p-1.5 rounded-lg border border-[var(--border)]"
-              aria-label="Toggle theme"
-            >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-            <button
-              onClick={handleLogout}
-              className="md:hidden p-1.5 rounded-lg border border-[var(--border)]"
-              aria-label="Sign out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-            {headerAction}
-          </div>
+          {headerAction && <div className="shrink-0">{headerAction}</div>}
         </header>
 
         <main className="p-4 md:p-6 space-y-5 min-w-0">
@@ -224,30 +233,110 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
         </main>
       </div>
 
-      {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--card)] border-t border-[var(--border)] grid grid-cols-5 px-1 py-1.5">
-        {navItems.slice(0, 5).map((item) => {
+      {/* Mobile Bottom Nav: 4 primary tabs + More */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--card)] border-t border-[var(--border)] grid grid-cols-5 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+        {mobilePrimaryItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center py-1 gap-0.5 text-xs relative ${
+              className={`flex flex-col items-center justify-center py-1 gap-0.5 text-[11px] leading-tight min-h-[44px] ${
                 active ? "text-[var(--primary)] font-semibold" : "text-[var(--muted)]"
               }`}
             >
-              <Icon className="w-4 h-4" />
-              <span>{item.short}</span>
-              {item.badge ? (
-                <span className="absolute top-0 right-3 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center font-bold">
-                  {item.badge}
-                </span>
-              ) : null}
+              <span className="relative inline-flex items-center justify-center">
+                <Icon className="w-5 h-5" />
+                {item.badge ? (
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-none flex items-center justify-center font-bold tabular-nums">
+                    {badgeLabel(item.badge)}
+                  </span>
+                ) : null}
+              </span>
+              <span className="truncate max-w-full">{item.label}</span>
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setMoreOpen(true)}
+          className={`flex flex-col items-center justify-center py-1 gap-0.5 text-[11px] leading-tight min-h-[44px] ${
+            isMoreActive || moreOpen
+              ? "text-[var(--primary)] font-semibold"
+              : "text-[var(--muted)]"
+          }`}
+        >
+          <MoreHorizontal className="w-5 h-5" />
+          <span>More</span>
+        </button>
       </nav>
+
+      {/* Mobile More Sheet */}
+      <Modal
+        open={moreOpen}
+        title={company?.name ?? "HarborBooks"}
+        subtitle={`${user.name} · ${user.role}`}
+        onClose={() => setMoreOpen(false)}
+      >
+        <div className="space-y-4">
+          {mobileMoreItems.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-xs font-medium text-[var(--muted)] px-1">Navigation</div>
+              <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] overflow-hidden">
+                {mobileMoreItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMoreOpen(false)}
+                      className={`flex items-center justify-between px-4 py-3 text-sm transition ${
+                        active
+                          ? "bg-[var(--accent)] text-[var(--fg)] font-semibold"
+                          : "bg-[var(--card)] hover:bg-[var(--accent)]/60"
+                      }`}
+                    >
+                      <span className="flex items-center gap-3">
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span>{item.label}</span>
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-[var(--muted)]" />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <div className="text-xs font-medium text-[var(--muted)] px-1">Preferences</div>
+            <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] overflow-hidden">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="w-full flex items-center justify-between px-4 py-3 text-sm bg-[var(--card)] hover:bg-[var(--accent)]/60"
+              >
+                <span className="flex items-center gap-3">
+                  {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                  <span>{isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full flex items-center justify-between px-4 py-3 text-sm text-red-600 dark:text-red-400 bg-[var(--card)] hover:bg-[var(--accent)]/60 font-medium"
+              >
+                <span className="flex items-center gap-3">
+                  <LogOut className="w-4 h-4" />
+                  <span>Sign Out</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

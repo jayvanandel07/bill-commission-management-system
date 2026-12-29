@@ -113,7 +113,7 @@ function SettingsContent({ role, refreshMe }: { role: "ADMIN" | "OPERATOR"; refr
               className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
             />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-[var(--muted)] font-medium">Overdue Threshold (Days)</span>
               <input
@@ -123,7 +123,7 @@ function SettingsContent({ role, refreshMe }: { role: "ADMIN" | "OPERATOR"; refr
                 required
                 value={days}
                 onChange={(e) => setDays(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
               />
             </label>
             <label className="block space-y-1">
@@ -134,36 +134,36 @@ function SettingsContent({ role, refreshMe }: { role: "ADMIN" | "OPERATOR"; refr
                 required
                 value={pool}
                 onChange={(e) => setPool(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
               />
             </label>
           </div>
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
           >
             Save Settings
           </button>
         </form>
 
         <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">Staff Users &amp; RBAC</h2>
             <button
               onClick={() => setOpenAddUser(true)}
-              className="text-xs px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
+              className="text-xs px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium whitespace-nowrap"
             >
               + Add Staff
             </button>
           </div>
           <div className="divide-y divide-[var(--border)]">
             {users.map((u) => (
-              <div key={u.id} className="py-2.5 flex items-center justify-between text-xs">
-                <div>
-                  <div className="font-medium text-sm">{u.name}</div>
-                  <div className="text-[var(--muted)]">{u.email}</div>
+              <div key={u.id} className="py-2.5 flex items-center justify-between text-xs gap-2">
+                <div className="min-w-0">
+                  <div className="font-medium text-sm truncate">{u.name}</div>
+                  <div className="text-[var(--muted)] truncate">{u.email}</div>
                 </div>
-                <span className="px-2 py-0.5 rounded-full border border-[var(--border)] font-medium">
+                <span className="px-2 py-0.5 rounded-full border border-[var(--border)] font-medium shrink-0">
                   {u.role}
                 </span>
               </div>
@@ -172,15 +172,38 @@ function SettingsContent({ role, refreshMe }: { role: "ADMIN" | "OPERATOR"; refr
         </div>
       </div>
 
-      <Modal open={openAddUser} title="Add Staff User" onClose={() => setOpenAddUser(false)}>
-        <form onSubmit={addUser} className="space-y-3 text-xs">
+      <Modal
+        open={openAddUser}
+        title="Add Staff User"
+        subtitle="Role-based access control"
+        onClose={() => setOpenAddUser(false)}
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setOpenAddUser(false)}
+              className="px-4 py-2.5 text-xs rounded-lg border border-[var(--border)]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="add-staff-form"
+              className="px-4 py-2.5 text-xs rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
+            >
+              Add Staff
+            </button>
+          </div>
+        }
+      >
+        <form id="add-staff-form" onSubmit={addUser} className="space-y-3 text-xs">
           <label className="block space-y-1">
             <span className="text-[var(--muted)] font-medium">Full Name</span>
             <input
               required
               value={uName}
               onChange={(e) => setUName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+              className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
             />
           </label>
           <label className="block space-y-1">
@@ -190,10 +213,10 @@ function SettingsContent({ role, refreshMe }: { role: "ADMIN" | "OPERATOR"; refr
               required
               value={uEmail}
               onChange={(e) => setUEmail(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+              className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
             />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-[var(--muted)] font-medium">Password (min 6 chars)</span>
               <input
@@ -202,7 +225,7 @@ function SettingsContent({ role, refreshMe }: { role: "ADMIN" | "OPERATOR"; refr
                 required
                 value={uPass}
                 onChange={(e) => setUPass(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
               />
             </label>
             <label className="block space-y-1">
@@ -210,27 +233,12 @@ function SettingsContent({ role, refreshMe }: { role: "ADMIN" | "OPERATOR"; refr
               <select
                 value={uRole}
                 onChange={(e) => setURole(e.target.value as "ADMIN" | "OPERATOR")}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
+                className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm"
               >
                 <option value="OPERATOR">Operator (Dock Staff)</option>
                 <option value="ADMIN">Admin (Owner)</option>
               </select>
             </label>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setOpenAddUser(false)}
-              className="px-3 py-2 rounded-lg border border-[var(--border)]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] font-medium"
-            >
-              Create User
-            </button>
           </div>
         </form>
       </Modal>
@@ -240,7 +248,7 @@ function SettingsContent({ role, refreshMe }: { role: "ADMIN" | "OPERATOR"; refr
 
 export default function SettingsPage() {
   return (
-    <AppShell title="Settings & Staff" subtitle="Overdue threshold, capital pool & RBAC">
+    <AppShell title="Settings" subtitle="Company & Staff">
       {({ user, refreshMe }) => <SettingsContent role={user.role} refreshMe={refreshMe} />}
     </AppShell>
   );
