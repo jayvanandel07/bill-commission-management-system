@@ -4,7 +4,7 @@ All notable changes to **HarborBooks (`bill-commission-management-system`)** are
 
 ## [Unreleased]
 
-- _No unreleased changes yet._
+- **Baseline unit tests (`chore/baseline-unit-tests`):** Expanded Vitest coverage for `calculations.ts` and `format.ts`, and added unit test suites (`bill-metrics`, `auth`, `storage`, `accounting`, `accounting-vouchers`, `accounting-reports`) kept under 300 lines per file.
 
 ## [v0.1.0 - Baseline]
 

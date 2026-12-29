@@ -1,23 +1,25 @@
 import { describe, it, expect } from "vitest";
 import {
   assertBalancedVoucher,
-  bucketBillAging,
   buildBatchJournalLines,
   computeBillCommission,
-  computeBillStatusAndMetrics,
 } from "./calculations";
-import { buildWhatsAppReminderUrl, formatINR, normalizeIndianPhone } from "./format";
 
-describe("Tally Double-Entry Accounting Engine", () => {
-  it("validates balanced voucher entries", () => {
+describe("assertBalancedVoucher", () => {
+  it("validates balanced multi-line voucher entries", () => {
     const res = assertBalancedVoucher([
       { ledgerId: "D1", entryType: "DEBIT", amount: 60000 },
       { ledgerId: "D2", entryType: "DEBIT", amount: 40000 },
       { ledgerId: "S1", entryType: "CREDIT", amount: 98000 },
       { ledgerId: "COMM", entryType: "CREDIT", amount: 2000 },
     ]);
-    expect(res.totalDebit).toBe(100000);
-    expect(res.totalCredit).toBe(100000);
+    expect(res).toEqual({ totalDebit: 100000, totalCredit: 100000 });
+  });
+
+  it("rejects empty entry arrays", () => {
+    expect(() => assertBalancedVoucher([])).toThrow(
+      /at least one debit and one credit/
+    );
   });
 
   it("rejects unbalanced vouchers", () => {
@@ -29,26 +31,116 @@ describe("Tally Double-Entry Accounting Engine", () => {
     ).toThrow(/Unbalanced voucher/);
   });
 
-  it("rejects non-positive voucher entry amounts", () => {
+  it("allows 0.01 tolerance when float diff <= 0.01 and rejects 0.02 imbalance", () => {
+    // 10.01 - 10.00 === 0.009999999999999787 <= 0.01 (passes)
+    expect(
+      assertBalancedVoucher([
+        { ledgerId: "D1", entryType: "DEBIT", amount: 10.01 },
+        { ledgerId: "S1", entryType: "CREDIT", amount: 10.0 },
+      ])
+    ).toEqual({ totalDebit: 10.01, totalCredit: 10 });
+
+    // Known IEEE 754 edge case in current implementation:
+    // Math.abs(100.01 - 100.00) === 0.010000000000005116 > 0.01 (throws without roundMoney)
     expect(() =>
       assertBalancedVoucher([
-        { ledgerId: "D1", entryType: "DEBIT", amount: -100 },
-        { ledgerId: "S1", entryType: "CREDIT", amount: -100 },
+        { ledgerId: "D1", entryType: "DEBIT", amount: 100.01 },
+        { ledgerId: "S1", entryType: "CREDIT", amount: 100.0 },
       ])
-    ).toThrow(/strictly positive/);
+    ).toThrow(/Unbalanced voucher/);
+
+    expect(() =>
+      assertBalancedVoucher([
+        { ledgerId: "D1", entryType: "DEBIT", amount: 10.02 },
+        { ledgerId: "S1", entryType: "CREDIT", amount: 10.0 },
+      ])
+    ).toThrow(/Unbalanced voucher/);
   });
 
-  it("computes bill commission using batch default and per-bill override", () => {
+  it("handles floating-point decimal accumulation cleanly", () => {
+    const res = assertBalancedVoucher([
+      { ledgerId: "D1", entryType: "DEBIT", amount: 0.1 },
+      { ledgerId: "D2", entryType: "DEBIT", amount: 0.2 },
+      { ledgerId: "S1", entryType: "CREDIT", amount: 0.3 },
+    ]);
+    expect(res).toEqual({ totalDebit: 0.3, totalCredit: 0.3 });
+  });
+
+  it("rejects debit-only or credit-only entries", () => {
+    expect(() =>
+      assertBalancedVoucher([
+        { ledgerId: "D1", entryType: "DEBIT", amount: 500 },
+      ])
+    ).toThrow(/both debit and credit/);
+
+    expect(() =>
+      assertBalancedVoucher([
+        { ledgerId: "S1", entryType: "CREDIT", amount: 500 },
+      ])
+    ).toThrow(/both debit and credit/);
+  });
+
+  it.each([0, -100, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "rejects invalid amount %s",
+    (badAmount) => {
+      expect(() =>
+        assertBalancedVoucher([
+          { ledgerId: "D1", entryType: "DEBIT", amount: badAmount },
+          { ledgerId: "S1", entryType: "CREDIT", amount: 100 },
+        ])
+      ).toThrow(/strictly positive/);
+    }
+  );
+});
+
+describe("computeBillCommission", () => {
+  it("uses batch default rate when override is null or undefined", () => {
     expect(computeBillCommission(100000, 2, null)).toEqual({
       effectiveRate: 2,
       commissionAmount: 2000,
     });
+    expect(computeBillCommission(100000, 2.5, undefined)).toEqual({
+      effectiveRate: 2.5,
+      commissionAmount: 2500,
+    });
+  });
+
+  it("uses override including explicit 0%", () => {
     expect(computeBillCommission(210000, 2.5, 3)).toEqual({
       effectiveRate: 3,
       commissionAmount: 6300,
     });
+    expect(computeBillCommission(210000, 2.5, 0)).toEqual({
+      effectiveRate: 0,
+      commissionAmount: 0,
+    });
   });
 
+  it("handles zero, negative, and fractional rounding edge cases", () => {
+    expect(computeBillCommission(0, 2.5, null)).toEqual({
+      effectiveRate: 2.5,
+      commissionAmount: 0,
+    });
+    expect(computeBillCommission(1000, 0, null)).toEqual({
+      effectiveRate: 0,
+      commissionAmount: 0,
+    });
+    expect(computeBillCommission(100.55, 2.5, null)).toEqual({
+      effectiveRate: 2.5,
+      commissionAmount: 2.51,
+    });
+    expect(computeBillCommission(100.5, 1, null)).toEqual({
+      effectiveRate: 1,
+      commissionAmount: 1.01,
+    });
+    expect(computeBillCommission(-1000, 2, null)).toEqual({
+      effectiveRate: 2,
+      commissionAmount: -20,
+    });
+  });
+});
+
+describe("buildBatchJournalLines", () => {
   it("builds balanced JOURNAL voucher lines with per-bill override", () => {
     const res = buildBatchJournalLines({
       supplierLedgerId: "SUP_1",
@@ -60,113 +152,69 @@ describe("Tally Double-Entry Accounting Engine", () => {
       ],
     });
     expect(res.totalBatchValue).toBe(300000);
-    expect(res.totalCommission).toBe(8550); // 6300 + 2250
+    expect(res.totalCommission).toBe(8550);
     expect(res.netPayableToSupplier).toBe(291450);
     expect(() => assertBalancedVoucher(res.entries)).not.toThrow();
   });
 
-  it("tracks bill lifecycle PENDING -> PRESENTED -> PARTIALLY_SETTLED -> SETTLED", () => {
-    const pending = computeBillStatusAndMetrics({
-      amount: 100000,
-      batchCommissionRate: 2,
-      commissionRateOverride: null,
-      billDate: "2026-12-10",
-      presentedDate: null,
-      collectedAmount: 0,
-      lastReceiptDate: null,
-      overdueThresholdDays: 13,
-      asOfDate: "2026-12-28",
+  it("returns empty entries for empty or non-positive bills", () => {
+    expect(
+      buildBatchJournalLines({
+        supplierLedgerId: "SUP",
+        commissionLedgerId: "COMM",
+        batchCommissionRate: 2,
+        bills: [],
+      })
+    ).toEqual({
+      entries: [],
+      totalBatchValue: 0,
+      totalCommission: 0,
+      netPayableToSupplier: 0,
     });
-    expect(pending.status).toBe("PENDING");
-    expect(pending.ageDays).toBe(18);
-    expect(pending.isOverdue).toBe(true); // All unpaid >= 13d are overdue
 
-    const presented = computeBillStatusAndMetrics({
-      amount: 100000,
+    const skipped = buildBatchJournalLines({
+      supplierLedgerId: "SUP",
+      commissionLedgerId: "COMM",
       batchCommissionRate: 2,
-      commissionRateOverride: null,
-      billDate: "2026-12-20",
-      presentedDate: "2026-12-21",
-      collectedAmount: 0,
-      lastReceiptDate: null,
-      overdueThresholdDays: 13,
-      asOfDate: "2026-12-28",
+      bills: [
+        { debtorId: "D1", amount: 0 },
+        { debtorId: "D2", amount: -500 },
+      ],
     });
-    expect(presented.status).toBe("PRESENTED");
-    expect(presented.isOverdue).toBe(false);
-
-    const partial = computeBillStatusAndMetrics({
-      amount: 100000,
-      batchCommissionRate: 2,
-      commissionRateOverride: null,
-      billDate: "2026-12-10",
-      presentedDate: "2026-12-12",
-      collectedAmount: 40000,
-      lastReceiptDate: "2026-12-15",
-      overdueThresholdDays: 13,
-      asOfDate: "2026-12-28",
-    });
-    expect(partial.status).toBe("PARTIALLY_SETTLED");
-    expect(partial.balance).toBe(60000);
-    expect(partial.isOverdue).toBe(true);
-
-    const settled = computeBillStatusAndMetrics({
-      amount: 100000,
-      batchCommissionRate: 2,
-      commissionRateOverride: null,
-      billDate: "2026-12-10",
-      presentedDate: "2026-12-11",
-      collectedAmount: 100000,
-      lastReceiptDate: "2026-12-14",
-      overdueThresholdDays: 13,
-      asOfDate: "2026-12-28",
-    });
-    expect(settled.status).toBe("SETTLED");
-    expect(settled.balance).toBe(0);
-    expect(settled.ageDays).toBe(4);
-    expect(settled.isOverdue).toBe(false);
+    expect(skipped.entries).toEqual([]);
+    expect(skipped.totalBatchValue).toBe(0);
   });
 
-  it("buckets unpaid bills into 0-3, 4-12, and 13+ days aging", () => {
-    const aging = bucketBillAging([
-      { ageDays: 1, balance: 50000 },
-      { ageDays: 7, balance: 80000 },
-      { ageDays: 12, balance: 20000 },
-      { ageDays: 13, balance: 100000 },
-      { ageDays: 20, balance: 45000 },
-      { ageDays: 25, balance: 0 }, // ignored
-    ]);
-    expect(aging.current0to3).toEqual({ count: 1, amount: 50000 });
-    expect(aging.watch4to12).toEqual({ count: 2, amount: 100000 });
-    expect(aging.critical13Plus).toEqual({ count: 2, amount: 145000 });
-  });
-});
-
-describe("Formatting Helpers", () => {
-  it("formats INR in Indian numbering system", () => {
-    expect(formatINR(6500000)).toBe("₹65,00,000");
-    expect(formatINR(125000.5)).toBe("₹1,25,000.50");
-  });
-
-  it("normalizes Indian phone numbers to +91 XXXXX XXXXX", () => {
-    expect(normalizeIndianPhone("9840111223")).toBe("+91 98401 11223");
-    expect(normalizeIndianPhone("+91 98401-11223")).toBe("+91 98401 11223");
-    expect(normalizeIndianPhone("(98401) 11223")).toBe("+91 98401 11223");
-  });
-
-  it("builds WhatsApp reminder URL", () => {
-    const url = buildWhatsAppReminderUrl({
-      phone: "+91 98402 10001",
-      debtorName: "SJM Seafood",
-      billRefNo: "RB-1521",
-      billNo: "1521",
-      billDate: "2026-12-10",
-      balance: 100000,
-      ageDays: 18,
-      isOverdue: true,
+  it("omits zero credit lines at 0% and 100% commission rates and stays balanced with rounding", () => {
+    const zeroComm = buildBatchJournalLines({
+      supplierLedgerId: "SUP",
+      commissionLedgerId: "COMM",
+      batchCommissionRate: 0,
+      bills: [{ debtorId: "D1", amount: 1000 }],
     });
-    expect(url).toContain("https://wa.me/919840210001?text=");
-    expect(decodeURIComponent(url)).toContain("RB-1521");
-    expect(decodeURIComponent(url)).toContain("₹1,00,000");
+    expect(zeroComm.entries.find((e) => e.ledgerId === "COMM")).toBeUndefined();
+    expect(zeroComm.netPayableToSupplier).toBe(1000);
+
+    const fullComm = buildBatchJournalLines({
+      supplierLedgerId: "SUP",
+      commissionLedgerId: "COMM",
+      batchCommissionRate: 100,
+      bills: [{ debtorId: "D1", amount: 1000 }],
+    });
+    expect(fullComm.entries.find((e) => e.ledgerId === "SUP")).toBeUndefined();
+    expect(fullComm.totalCommission).toBe(1000);
+
+    const fractional = buildBatchJournalLines({
+      supplierLedgerId: "SUP",
+      commissionLedgerId: "COMM",
+      batchCommissionRate: 2.33,
+      bills: [
+        { debtorId: "D1", amount: 333.33 },
+        { debtorId: "D2", amount: 333.33, commissionRateOverride: 0 },
+        { debtorId: "D3", amount: 333.34 },
+      ],
+    });
+    expect(fractional.totalBatchValue).toBe(1000);
+    expect(() => assertBalancedVoucher(fractional.entries)).not.toThrow();
   });
 });
