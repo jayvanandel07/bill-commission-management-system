@@ -17,3 +17,9 @@
 
 ## Workflow
 - Before editing code on any non-trivial task, list the exact files you plan to create or modify and wait for approval.
+
+## Documentation & Testing (Required for Every Change)
+- **Changelog:** Update `CHANGELOG.md` under `## [Unreleased]` with a 1-line summary for every `feat/`, `fix/`, or `refactor/` PR.
+- **Architecture:** If you add, rename, or remove a module/function, update `docs/ARCHITECTURE.md` in the same PR.
+- **Unit tests:** Every new or modified calculation, helper, or business-logic function must include or update corresponding unit tests covering normal and edge cases.
+- **PR check:** Before opening any PR, run `tsc --noEmit` and the test suite, and report pass/fail results in the PR description.
