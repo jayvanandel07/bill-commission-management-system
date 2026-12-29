@@ -43,7 +43,12 @@ Overview of **HarborBooks (`bill-commission-management-system`)**, a Tally-grade
 | `src/lib/format.ts` | Currency, phone, date, rounding, and WhatsApp reminder formatting helpers. | `formatINR`, `normalizeIndianPhone`, `toISODateString`, `todayISTDateString`, `parseDateOnly`, `daysBetweenDates`, `roundMoney`, `buildWhatsAppReminderUrl` |
 | `src/lib/storage.ts` | Pluggable file upload storage interface with local disk adapter (`UPLOAD_DIR` / `./uploads`). | `StorageAdapter`, `getStorageAdapter` |
 | `src/lib/prisma.ts` | Global Prisma client singleton to avoid exhausting connections in dev. | `prisma` |
-| `src/lib/calculations.test.ts` | Vitest unit tests covering double-entry balancing, commission overrides, bill lifecycle/overdue rules, aging buckets, INR/phone formatting, and WhatsApp URL generation. | Test suites for `calculations.ts` and `format.ts` |
+| `src/lib/calculations.test.ts` | Vitest unit tests covering all exports and edge cases in `calculations.ts` (balancing, commission overrides, lifecycle/overdue boundaries, journal generation, aging buckets, credit exposure, balance sums, supplier payments). | Test suites for `calculations.ts` |
+| `src/lib/format.test.ts` | Vitest unit tests for INR formatting, Indian phone normalization, date helpers (`todayISTDateString`, `parseDateOnly`, `daysBetweenDates`, `toISODateString`), money rounding, and WhatsApp reminder URLs. | Test suites for `format.ts` |
+| `src/lib/auth.test.ts` | Vitest unit tests for password hashing, HS256 JWT signing/verification, session cookies, `getSession`, and API auth/admin guards (mocking `next/headers` and Prisma). | Test suites for `auth.ts` |
+| `src/lib/storage.test.ts` | Vitest unit tests for `LocalDiskStorageAdapter` using isolated temp directories (MIME mapping, nested directory creation, missing files, path traversal protection). | Test suites for `storage.ts` |
+| `src/lib/accounting.test.ts` | Vitest unit tests for voucher numbering, system ledger lookups, batch journal sync, split supplier payments, debtor receipts with bill allocation, expenses, and contra transfers (mocking Prisma). | Test suites for `accounting.ts` |
+| `src/lib/accounting-reports.test.ts` | Vitest unit tests for ledger balance maps, trial balance, profit & loss, enriched bills, and dashboard summary aggregations (mocking Prisma). | Test suites for `accounting-reports.ts` |
 
 ## UI Components (`src/components/`)
 
