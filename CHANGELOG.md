@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to **HarborBooks (`bill-commission-management-system`)** are documented in this file.
+
+## [Unreleased]
+
+- _No unreleased changes yet._
+
+## [v0.1.0 - Baseline]
+
+Baseline snapshot reflecting `main` through commit `f45c3d4` (PRs #2, #3, #4).
+
+### Added
+- **Initial HarborBooks v1 system** (`8bffa78`):
+  - Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS web application with PostgreSQL via Prisma ORM (`prisma/schema.prisma`, `docker-compose.yml`).
+  - Double-entry Tally-style accounting schema: `Company`, `User`, `AccountGroup`, `AccountLedger`, `DiscountingBatch`, `ReceivableBill`, `Voucher`, `VoucherEntry`, and `BillAllocation`.
+  - Seed script (`prisma/seed.ts`) bootstrapping company settings, Admin/Operator accounts, standard account groups, system ledgers, and sample data.
+  - Authentication and session management (`src/lib/auth.ts`) using `bcryptjs` password hashing, `jose` HS256 JWT cookies, and role guards (`ADMIN`, `OPERATOR`).
+  - Core domain logic and utilities in `src/lib/`:
+    - `calculations.ts`: voucher balance enforcement, bill commission computation, lifecycle/overdue status metrics, batch journal voucher builder, and aging buckets.
+    - `accounting.ts`: atomic voucher numbering, system ledger lookups, batch journal voucher synchronization, split supplier payments, debtor receipts with bill allocation, operating expense vouchers, and contra transfers.
+    - `format.ts`: INR formatting, Indian phone normalization, IST date helpers, money rounding, and WhatsApp reminder URL builder.
+    - `storage.ts`: pluggable `StorageAdapter` with local disk implementation for bill attachment uploads (`./uploads`).
+    - `prisma.ts`: shared Prisma client singleton.
+  - REST API routes under `src/app/api/`:
+    - Auth: `login`, `logout`, `me`.
+    - Core workflows: `batches`, `batches/[id]`, `batches/[id]/bills`, `bills`, `bills/[id]`, `bills/handover`.
+    - Accounting & reporting: `ledgers`, `ledgers/[id]`, `vouchers`, `vouchers/[id]`, `reports`, `dashboard`.
+    - Admin & uploads: `settings`, `users`, `upload`, `uploads/[key]`.
+  - App UI pages under `src/app/`: Dashboard (`/`), Login (`/login`), Batches (`/batches`, `/batches/[id]`), Bills (`/bills`), Overdue Alerts (`/alerts`), Ledgers (`/ledgers`, `/ledgers/[id]`), Accounting (`/accounting`), and Settings (`/settings`).
+  - Shared UI primitives and shell in `src/components/AppShell.tsx` and `src/components/ui.tsx`.
+  - Unit tests in `src/lib/calculations.test.ts` configured with Vitest (`vitest.config.ts`).
+  - PWA manifest (`public/manifest.json`), environment template (`.env.example`), and uploads directory (`uploads/.gitkeep`).
+- **Project rules** (`1ebf6c6`, PR #2): Added `AGENTS.md` defining architecture boundaries, code hygiene, git workflow, and verification rules.
+- **Documentation & testing rules** (`c7ddee9`, PR #4): Updated `AGENTS.md` to require `CHANGELOG.md`, `docs/ARCHITECTURE.md`, unit tests, and PR check reporting for every change.
+
+### Refactored
+- **Cleanup audit** (`c52d171`, PR #3):
+  - Extracted shared UI/domain types into `src/lib/types.ts`.
+  - Extracted accounting report/query builders into `src/lib/accounting-reports.ts` (`getLedgerBalancesMap`, `getTrialBalance`, `getProfitAndLoss`, `getEnrichedBills`, `getDashboardSummary`) and re-exported them from `src/lib/accounting.ts`.
+  - Added shared helpers in `src/lib/calculations.ts` (`computeCreditExposure`, `sumBillBalances`, `computeSupplierPaidAmount`).
+  - Extracted reusable modal components into `src/components/AccountingModals.tsx`, `src/components/AddBillModal.tsx`, and `src/components/SplitPaymentModal.tsx`.
+  - Simplified pages (`src/app/accounting/page.tsx`, `src/app/alerts/page.tsx`, `src/app/batches/[id]/page.tsx`, `src/app/bills/page.tsx`, `src/app/page.tsx`) and batch API routes (`src/app/api/batches/route.ts`, `src/app/api/batches/[id]/route.ts`) to reuse shared modules.
