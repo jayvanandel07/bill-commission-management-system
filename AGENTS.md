@@ -23,3 +23,9 @@
 - **Architecture:** If you add, rename, or remove a module/function, update `docs/ARCHITECTURE.md` in the same PR.
 - **Unit tests:** Every new or modified calculation, helper, or business-logic function must include or update corresponding unit tests covering normal and edge cases.
 - **PR check:** Before opening any PR, run `tsc --noEmit` and the test suite, and report pass/fail results in the PR description.
+
+## Known Issues & Tech Debt Tracking
+- When encountering a reproducible, out-of-scope bug, failing test/tooling issue, or security/config gap during a task, do NOT fix it in the current PR.
+- Track these in GitHub Issues (labels: `bug` or `tech-debt`), checking for existing duplicates first.
+- Require user approval before creating a GitHub Issue: propose the issue title, labels, and body (exact error/repro command, affected file(s), impact/severity, and PR/branch where noticed) and wait for confirmation.
+- Do not propose issues for trivial style nitpicks or transient local environment hiccups (e.g., stray swap files).
