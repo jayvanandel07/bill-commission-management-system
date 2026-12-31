@@ -1,0 +1,42 @@
+name: Bug Report
+description: Report a defect, accounting discrepancy, or runtime error in HarborBooks
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - P0 - Blocker (data loss, wrong ledger balance, app down)
+        - P1 - High (core workflow broken, no workaround)
+        - P2 - Normal (degraded behavior, workaround exists)
+        - P3 - Low (cosmetic or minor inconvenience)
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Clear numbered steps so anyone (human or AI agent) can reproduce it.
+      placeholder: |
+        1. Go to ...
+        2. Submit ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: State what should happen and what actually happened.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Affected Area / Logs / Screenshots
+      description: Relevant page, API endpoint, error output, or screenshot.

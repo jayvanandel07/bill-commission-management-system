@@ -22,4 +22,5 @@
 - **Changelog:** Update `CHANGELOG.md` under `## [Unreleased]` with a 1-line summary for every `feat/`, `fix/`, or `refactor/` PR.
 - **Architecture:** If you add, rename, or remove a module/function, update `docs/ARCHITECTURE.md` in the same PR.
 - **Unit tests:** Every new or modified calculation, helper, or business-logic function must include or update corresponding unit tests covering normal and edge cases.
-- **PR check:** Before opening any PR, run `tsc --noEmit` and the test suite, and report pass/fail results in the PR description.
+- **PR check:** Before opening any PR, run `tsc --noEmit`, `npm run lint`, `npm test`, and `npm run build`, and report pass/fail results using `.github/PULL_REQUEST_TEMPLATE.md`.
+- **Workflow & ADRs:** Follow the Kanban, trunk-based branching, and release cadence in `docs/WORKFLOW.md`. Record major architectural decisions in `docs/decisions/` using `0000-template.md`.
