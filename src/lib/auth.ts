@@ -6,6 +6,9 @@ import { UserRole } from "@prisma/client";
 import { prisma } from "./prisma";
 
 export const SESSION_COOKIE_NAME = "harborbooks_session";
+const DEV_ONLY_SESSION_SECRET = "dev-only-insecure-secret-change-in-production-32b";
+const MIN_SESSION_SECRET_BYTES = 32;
+const encoder = new TextEncoder();
 
 export interface SessionPayload {
   userId: string;
@@ -16,8 +19,19 @@ export interface SessionPayload {
 }
 
 function getSecretKey(): Uint8Array {
-  const secret = process.env.SESSION_SECRET || "dev-only-insecure-secret-change-in-production-32b";
-  return new TextEncoder().encode(secret);
+  const configured = process.env.SESSION_SECRET?.trim();
+  if (process.env.NODE_ENV === "production") {
+    if (!configured) {
+      throw new Error("SESSION_SECRET environment variable must be set in production.");
+    }
+    if (encoder.encode(configured).byteLength < MIN_SESSION_SECRET_BYTES) {
+      throw new Error(
+        `SESSION_SECRET must be at least ${MIN_SESSION_SECRET_BYTES} bytes in production.`
+      );
+    }
+    return encoder.encode(configured);
+  }
+  return encoder.encode(configured || DEV_ONLY_SESSION_SECRET);
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -37,8 +51,9 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
 }
 
 export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
+  const secretKey = getSecretKey();
   try {
-    const { payload } = await jwtVerify(token, getSecretKey());
+    const { payload } = await jwtVerify(token, secretKey);
     if (!payload.userId || !payload.companyId || !payload.role) return null;
     return {
       userId: String(payload.userId),

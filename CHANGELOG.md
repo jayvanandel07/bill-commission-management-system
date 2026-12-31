@@ -4,6 +4,7 @@ All notable changes to **HarborBooks (`bill-commission-management-system`)** are
 
 ## [Unreleased]
 
+- **Production `SESSION_SECRET` enforcement (`feat/require-session-secret-in-prod`):** Required a non-empty `SESSION_SECRET` of at least 32 bytes when `NODE_ENV === "production"` and moved secret lookup outside `verifySessionToken`'s `try/catch` so misconfiguration fails fast (#12).
 - **Accounting module split (`refactor/split-accounting-module`):** Split `src/lib/accounting.ts` into `accounting-constants.ts`, `accounting-vouchers.ts`, and `accounting.ts`, and updated `accounting-reports.ts` to import `SYSTEM_LEDGERS` from `accounting-constants.ts` to eliminate the circular import (#18).
 - **Build-time linting (`chore/remove-eslint-ignore-during-builds`):** Removed `eslint.ignoreDuringBuilds: true` from `next.config.ts` so `npm run build` enforces ESLint checks (#16).
 - **Agile operating kit (`chore/agile-operating-kit`):** Added ESLint config, GitHub Actions CI (`tsc`, `lint`, `test`, `build`), Issue/PR templates, ADR template, `docs/WORKFLOW.md` playbook, and `*.tsbuildinfo` gitignore rule.
