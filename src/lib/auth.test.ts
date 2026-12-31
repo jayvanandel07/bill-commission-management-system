@@ -57,6 +57,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   if (originalSecret === undefined) delete process.env.SESSION_SECRET;
   else process.env.SESSION_SECRET = originalSecret;
   if (originalForceSecure === undefined) delete process.env.FORCE_SECURE_COOKIE;
@@ -249,5 +250,39 @@ describe("cookies and API auth guards", () => {
     });
     const adminAuth = await requireApiAdmin();
     expect(adminAuth.session?.role).toBe("ADMIN");
+  });
+});
+
+describe("SESSION_SECRET production validation", () => {
+  it("throws on missing, empty, whitespace-only, or short secrets in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    for (const value of [undefined, "", "   ", "a".repeat(31)]) {
+      if (value === undefined) delete process.env.SESSION_SECRET;
+      else process.env.SESSION_SECRET = value;
+
+      await expect(signSessionToken(samplePayload)).rejects.toThrow(/SESSION_SECRET/);
+      await expect(verifySessionToken("any-token")).rejects.toThrow(/SESSION_SECRET/);
+    }
+  });
+
+  it("allows a valid 32-byte secret in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    process.env.SESSION_SECRET = "x".repeat(32);
+
+    const token = await signSessionToken(samplePayload);
+    expect(await verifySessionToken(token)).toEqual(samplePayload);
+  });
+
+  it("falls back to the dev secret when unset or blank outside production", async () => {
+    for (const env of ["development", "test"]) {
+      vi.stubEnv("NODE_ENV", env);
+      for (const value of [undefined, "", "   "]) {
+        if (value === undefined) delete process.env.SESSION_SECRET;
+        else process.env.SESSION_SECRET = value;
+
+        const token = await signSessionToken(samplePayload);
+        expect(await verifySessionToken(token)).toEqual(samplePayload);
+      }
+    }
   });
 });
