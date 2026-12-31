@@ -24,3 +24,9 @@
 - **Unit tests:** Every new or modified calculation, helper, or business-logic function must include or update corresponding unit tests covering normal and edge cases.
 - **PR check:** Before opening any PR, run `tsc --noEmit`, `npm run lint`, `npm test`, and `npm run build`, and report pass/fail results using `.github/PULL_REQUEST_TEMPLATE.md`.
 - **Workflow & ADRs:** Follow the Kanban, trunk-based branching, and release cadence in `docs/WORKFLOW.md`. Record major architectural decisions in `docs/decisions/` using `0000-template.md`.
+
+## Known Issues & Tech Debt Tracking
+- When encountering a reproducible, out-of-scope bug, failing test/tooling issue, or security/config gap during a task, do NOT fix it in the current PR.
+- Track these in GitHub Issues (labels: `bug` or `tech-debt`), checking for existing duplicates first.
+- Require user approval before creating a GitHub Issue: propose the issue title, labels, and body (exact error/repro command, affected file(s), impact/severity, and PR/branch where noticed) and wait for confirmation.
+- Do not propose issues for trivial style nitpicks or transient local environment hiccups (e.g., stray swap files).
