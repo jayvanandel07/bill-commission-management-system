@@ -1,0 +1,54 @@
+name: Feature Request
+description: Propose a new capability or workflow improvement for HarborBooks
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Goal
+      description: What problem does this solve, or what capability is missing?
+    validations:
+      required: true
+
+  - type: textarea
+    id: outcome
+    attributes:
+      label: User Value / Expected Behavior
+      description: Describe how this should behave from the operator or admin perspective.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: List testable conditions that must pass before this issue is Done.
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope / Impact
+      options:
+        - label: UI (`src/app/`, `src/components/`)
+        - label: API (`src/app/api/`)
+        - label: Accounting / Calculations (`src/lib/accounting*.ts`, `src/lib/calculations.ts`)
+        - label: Prisma Schema / Migrations (`prisma/schema.prisma`)
+        - label: Auth / Storage (`src/lib/auth.ts`, `src/lib/storage.ts`)
+
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size Estimate
+      options:
+        - XS (< 1 hour)
+        - S (half day)
+        - M (1-2 days)
+        - L (split into smaller issues before starting)
+    validations:
+      required: true

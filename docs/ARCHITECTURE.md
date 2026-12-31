@@ -5,6 +5,8 @@ Overview of **HarborBooks (`bill-commission-management-system`)**, a Tally-grade
 ## High-Level Structure
 
 ```text
+├── .github/                 # CI workflows, Issue templates, and PR template
+├── docs/                    # Architecture notes, WORKFLOW.md playbook, and ADRs (decisions/)
 ├── prisma/                  # Database schema and seed script
 ├── public/                  # Static assets (PWA manifest)
 ├── src/
