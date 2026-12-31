@@ -28,5 +28,6 @@
 ## Known Issues & Tech Debt Tracking
 - When encountering a reproducible, out-of-scope bug, failing test/tooling issue, or security/config gap during a task, do NOT fix it in the current PR.
 - Track these in GitHub Issues (labels: `bug` or `tech-debt`), checking for existing duplicates first.
-- Require user approval before creating a GitHub Issue: propose the issue title, labels, and body (exact error/repro command, affected file(s), impact/severity, and PR/branch where noticed) and wait for confirmation.
+- Require user approval before creating a GitHub Issue: propose the issue title, labels, priority, and body (exact error/repro command, affected file(s), impact/severity, and PR/branch where noticed) and wait for confirmation.
+- Always add newly created issues to the project board and set their **Priority** field (if the GitHub token/integration lacks Project board access, explicitly remind the user to set it manually).
 - Do not propose issues for trivial style nitpicks or transient local environment hiccups (e.g., stray swap files).
