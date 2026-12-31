@@ -4,6 +4,8 @@ All notable changes to **HarborBooks (`bill-commission-management-system`)** are
 
 ## [Unreleased]
 
+- **Mobile bottom nav & `More` drawer (`fix/mobile-appshell-bottom-nav`):** Replaced `AppShell`'s truncated 5-slot mobile nav with a uniform 5-column bar (4 primary tabs + `More` dialog drawer with `>= 44px` tap targets, `Escape`/focus management, and safe-area padding), kept `ADMIN` routes strictly hidden from `OPERATOR`, clamped overdue badges at `99+`, and extracted testable helpers into `src/lib/navigation.ts` (#29).
+
 - **Production `SESSION_SECRET` enforcement (`feat/require-session-secret-in-prod`):** Required a non-empty `SESSION_SECRET` of at least 32 bytes when `NODE_ENV === "production"` and moved secret lookup outside `verifySessionToken`'s `try/catch` so misconfiguration fails fast (#12).
 - **Accounting module split (`refactor/split-accounting-module`):** Split `src/lib/accounting.ts` into `accounting-constants.ts`, `accounting-vouchers.ts`, and `accounting.ts`, and updated `accounting-reports.ts` to import `SYSTEM_LEDGERS` from `accounting-constants.ts` to eliminate the circular import (#18).
 - **Build-time linting (`chore/remove-eslint-ignore-during-builds`):** Removed `eslint.ignoreDuringBuilds: true` from `next.config.ts` so `npm run build` enforces ESLint checks (#16).

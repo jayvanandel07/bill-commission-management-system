@@ -45,6 +45,7 @@ Overview of **HarborBooks (`bill-commission-management-system`)**, a Tally-grade
 | `src/lib/accounting-reports.ts` | Read-side aggregation queries for financial reports and dashboards. | `getLedgerBalancesMap`, `getTrialBalance`, `getProfitAndLoss`, `getEnrichedBills`, `getDashboardSummary` |
 | `src/lib/auth.ts` | Password hashing, JWT session cookies (requires `SESSION_SECRET` >= 32 bytes in production; dev-only fallback otherwise), and API authorization guards. | `SESSION_COOKIE_NAME`, `SessionPayload`, `hashPassword`, `verifyPassword`, `signSessionToken`, `verifySessionToken`, `getSession`, `setSessionCookie`, `clearSessionCookie`, `requireApiAuth`, `requireApiAdmin` |
 | `src/lib/format.ts` | Currency, phone, date, rounding, and WhatsApp reminder formatting helpers. | `formatINR`, `normalizeIndianPhone`, `toISODateString`, `todayISTDateString`, `parseDateOnly`, `daysBetweenDates`, `roundMoney`, `buildWhatsAppReminderUrl` |
+| `src/lib/navigation.ts` | Pure role-scoped navigation config, mobile 5-slot partitioning, active route matching, and overdue badge clamping helpers. | `AppUserRole`, `NavRouteId`, `NavItemConfig`, `MobileNavPartitions`, `ALL_NAV_ITEMS`, `getNavItemsForRole`, `getMobileNavPartitions`, `isNavPathActive`, `isAnyMoreRouteActive`, `formatOverdueBadge` |
 | `src/lib/storage.ts` | Pluggable file upload storage interface with local disk adapter (`UPLOAD_DIR` / `./uploads`). | `StorageAdapter`, `getStorageAdapter` |
 | `src/lib/prisma.ts` | Global Prisma client singleton to avoid exhausting connections in dev. | `prisma` |
 | `src/lib/calculations.test.ts` | Vitest unit tests for core voucher balancing, commission overrides, and batch journal line generation in `calculations.ts`. | Test suites for `calculations.ts` (journal/commission) |
@@ -55,12 +56,14 @@ Overview of **HarborBooks (`bill-commission-management-system`)**, a Tally-grade
 | `src/lib/accounting.test.ts` | Vitest unit tests for system constants, voucher numbering, system ledger lookups, and batch journal sync (mocking Prisma). | Test suites for `accounting.ts` (sync/numbering) |
 | `src/lib/accounting-vouchers.test.ts` | Vitest unit tests for split supplier payments, debtor receipts with bill allocation, operating expense vouchers, and contra transfers (mocking Prisma). | Test suites for `accounting-vouchers.ts` |
 | `src/lib/accounting-reports.test.ts` | Vitest unit tests for ledger balance maps, trial balance, profit & loss, enriched bills, and dashboard summary aggregations (mocking Prisma). | Test suites for `accounting-reports.ts` |
+| `src/lib/navigation.test.ts` | Vitest unit tests for role-filtered navigation, mobile 5-slot partitioning, `OPERATOR` RBAC isolation, active path matching, and overdue badge clamping. | Test suites for `navigation.ts` |
 
 ## UI Components (`src/components/`)
 
 | Component | Responsibility |
 | --- | --- |
-| `src/components/AppShell.tsx` | Authenticated application shell, navigation, header, and user/company context (`AppShell`, `CurrentUser`, `CompanyInfo`). |
+| `src/components/AppShell.tsx` | Authenticated application shell, desktop sidebar, mobile 5-slot bottom nav (4 primary tabs + `More` trigger with clamped overdue badge and safe-area padding), header, and user/company context (`AppShell`, `CurrentUser`, `CompanyInfo`). |
+| `src/components/MobileMoreDrawer.tsx` | Accessible mobile bottom-sheet drawer (`role="dialog"`, `aria-modal="true"`, `Escape` close, focus trap/restore, scroll lock) housing overflow routes, theme toggle, and sign out with `>= 44px` tap targets (`MobileMoreDrawer`, `NAV_ICONS`). |
 | `src/components/ui.tsx` | Reusable UI primitives: `Modal`, `StatusBadge`, `VoucherBadge`. |
 | `src/components/AddBillModal.tsx` | Modal form for adding a receivable bill to a batch with live commission and debtor exposure preview (`AddBillModal`). |
 | `src/components/SplitPaymentModal.tsx` | Modal form for recording cash/bank split supplier payments or debtor receipts (`SplitPaymentModal`). |
