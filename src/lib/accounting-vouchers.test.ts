@@ -31,7 +31,7 @@ import {
   postDebtorReceipt,
   postExpenseVoucher,
   postSplitPaymentToSupplier,
-} from "./accounting";
+} from "./accounting-vouchers";
 
 const LEDGER_MAP: Record<string, { id: string; name: string; systemCode: string }> = {
   CASH: { id: "led-cash", name: "Cash", systemCode: "CASH" },

@@ -1,7 +1,7 @@
 import { prisma } from "./prisma";
 import { bucketBillAging, computeBillStatusAndMetrics } from "./calculations";
 import { roundMoney, toISODateString, todayISTDateString } from "./format";
-import { SYSTEM_LEDGERS } from "./accounting";
+import { SYSTEM_LEDGERS } from "./accounting-constants";
 
 export async function getLedgerBalancesMap(companyId: string) {
   const entries = await prisma.voucherEntry.findMany({
