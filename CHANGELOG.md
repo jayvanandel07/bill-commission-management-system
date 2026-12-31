@@ -4,6 +4,8 @@ All notable changes to **HarborBooks (`bill-commission-management-system`)** are
 
 ## [Unreleased]
 
+- **Accounting module split (`refactor/split-accounting-module`):** Split `src/lib/accounting.ts` into `accounting-constants.ts`, `accounting-vouchers.ts`, and `accounting.ts`, and updated `accounting-reports.ts` to import `SYSTEM_LEDGERS` from `accounting-constants.ts` to eliminate the circular import (#18).
+
 - **Agile operating kit (`chore/agile-operating-kit`):** Added ESLint config, GitHub Actions CI (`tsc`, `lint`, `test`, `build`), Issue/PR templates, ADR template, `docs/WORKFLOW.md` playbook, and `*.tsbuildinfo` gitignore rule.
 - **Baseline unit tests (`chore/baseline-unit-tests`):** Expanded Vitest coverage for `calculations.ts` and `format.ts`, and added unit test suites (`bill-metrics`, `auth`, `storage`, `accounting`, `accounting-vouchers`, `accounting-reports`) kept under 300 lines per file.
 

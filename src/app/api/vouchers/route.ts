@@ -7,7 +7,7 @@ import {
   postDebtorReceipt,
   postExpenseVoucher,
   postSplitPaymentToSupplier,
-} from "@/lib/accounting";
+} from "@/lib/accounting-vouchers";
 import { toISODateString, todayISTDateString } from "@/lib/format";
 
 const voucherActionSchema = z.discriminatedUnion("action", [

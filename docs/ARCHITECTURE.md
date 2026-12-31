@@ -39,7 +39,9 @@ Overview of **HarborBooks (`bill-commission-management-system`)**, a Tally-grade
 | --- | --- | --- |
 | `src/lib/types.ts` | Shared TypeScript interfaces used across pages, modals, and API responses. | `VoucherEntryView`, `JournalVoucherView`, `VoucherRow`, `BillRow`, `BatchDetail`, `BatchBillItem`, `DebtorLedgerOption` |
 | `src/lib/calculations.ts` | Pure, testable double-entry and bill-metric calculation logic (no DB dependency). | `BillStatus`, `VoucherLineInput`, `assertBalancedVoucher`, `computeBillCommission`, `computeBillStatusAndMetrics`, `buildBatchJournalLines`, `bucketBillAging`, `computeCreditExposure`, `sumBillBalances`, `computeSupplierPaidAmount` |
-| `src/lib/accounting.ts` | Transactional double-entry voucher posting and system ledger definitions. Re-exports reporting helpers from `accounting-reports.ts`. | `SYSTEM_GROUPS`, `SYSTEM_LEDGERS`, `nextVoucherNo`, `getSystemLedger`, `syncBatchJournalVoucherTx`, `postSplitPaymentToSupplier`, `postDebtorReceipt`, `postExpenseVoucher`, `postContraVoucher` |
+| `src/lib/accounting-constants.ts` | System chart-of-accounts group and ledger code constants (zero internal imports). | `SYSTEM_GROUPS`, `SYSTEM_LEDGERS` |
+| `src/lib/accounting.ts` | Transactional voucher numbering, system ledger lookups, and batch journal sync. Re-exports constants from `accounting-constants.ts` and reporting helpers from `accounting-reports.ts`. | `nextVoucherNo`, `getSystemLedger`, `syncBatchJournalVoucherTx` |
+| `src/lib/accounting-vouchers.ts` | Transactional double-entry voucher posting commands. | `postSplitPaymentToSupplier`, `postDebtorReceipt`, `postExpenseVoucher`, `postContraVoucher` |
 | `src/lib/accounting-reports.ts` | Read-side aggregation queries for financial reports and dashboards. | `getLedgerBalancesMap`, `getTrialBalance`, `getProfitAndLoss`, `getEnrichedBills`, `getDashboardSummary` |
 | `src/lib/auth.ts` | Password hashing, JWT session cookies, and API authorization guards. | `SESSION_COOKIE_NAME`, `SessionPayload`, `hashPassword`, `verifyPassword`, `signSessionToken`, `verifySessionToken`, `getSession`, `setSessionCookie`, `clearSessionCookie`, `requireApiAuth`, `requireApiAdmin` |
 | `src/lib/format.ts` | Currency, phone, date, rounding, and WhatsApp reminder formatting helpers. | `formatINR`, `normalizeIndianPhone`, `toISODateString`, `todayISTDateString`, `parseDateOnly`, `daysBetweenDates`, `roundMoney`, `buildWhatsAppReminderUrl` |
@@ -51,7 +53,7 @@ Overview of **HarborBooks (`bill-commission-management-system`)**, a Tally-grade
 | `src/lib/auth.test.ts` | Vitest unit tests for password hashing, HS256 JWT signing/verification, session cookies, `getSession`, and API auth/admin guards (mocking `next/headers` and Prisma). | Test suites for `auth.ts` |
 | `src/lib/storage.test.ts` | Vitest unit tests for `LocalDiskStorageAdapter` using isolated temp directories (MIME mapping, nested directory creation, missing files, path traversal protection). | Test suites for `storage.ts` |
 | `src/lib/accounting.test.ts` | Vitest unit tests for system constants, voucher numbering, system ledger lookups, and batch journal sync (mocking Prisma). | Test suites for `accounting.ts` (sync/numbering) |
-| `src/lib/accounting-vouchers.test.ts` | Vitest unit tests for split supplier payments, debtor receipts with bill allocation, operating expense vouchers, and contra transfers (mocking Prisma). | Test suites for `accounting.ts` (voucher posting) |
+| `src/lib/accounting-vouchers.test.ts` | Vitest unit tests for split supplier payments, debtor receipts with bill allocation, operating expense vouchers, and contra transfers (mocking Prisma). | Test suites for `accounting-vouchers.ts` |
 | `src/lib/accounting-reports.test.ts` | Vitest unit tests for ledger balance maps, trial balance, profit & loss, enriched bills, and dashboard summary aggregations (mocking Prisma). | Test suites for `accounting-reports.ts` |
 
 ## UI Components (`src/components/`)
