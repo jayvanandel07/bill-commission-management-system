@@ -1,27 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { LogOut, Menu, Moon, Sun } from "lucide-react";
 import {
-  LayoutDashboard,
-  Layers,
-  ReceiptText,
-  AlertTriangle,
-  Scale,
-  Users,
-  Settings,
-  LogOut,
-  Moon,
-  Sun,
-} from "lucide-react";
+  formatOverdueBadge,
+  getMobileNavPartitions,
+  getNavItemsForRole,
+  isAnyMoreRouteActive,
+  isNavPathActive,
+  type AppUserRole,
+} from "@/lib/navigation";
+import { MobileMoreDrawer, NAV_ICONS } from "@/components/MobileMoreDrawer";
+
+const MORE_DRAWER_ID = "mobile-more-nav-drawer";
 
 export interface CurrentUser {
   userId: string;
   companyId: string;
   name: string;
   email: string;
-  role: "ADMIN" | "OPERATOR";
+  role: AppUserRole;
 }
 
 export interface CompanyInfo {
@@ -51,6 +51,9 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
   const [overdueCount, setOverdueCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [isDark, setIsDark] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
 
   const loadMe = async () => {
     try {
@@ -73,6 +76,10 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
     loadMe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [pathname]);
 
   const toggleTheme = () => {
     const next = !isDark;
@@ -98,24 +105,11 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
     );
   }
 
-  const navItems = [
-    { href: "/", label: "Dashboard", short: "Home", icon: LayoutDashboard, adminOnly: true },
-    { href: "/batches", label: "Discounting Batches", short: "Batches", icon: Layers },
-    { href: "/bills", label: "Receivable Bills", short: "Bills", icon: ReceiptText },
-    {
-      href: "/alerts",
-      label: "Overdue Alerts",
-      short: "Alerts",
-      icon: AlertTriangle,
-      badge: overdueCount,
-    },
-    { href: "/accounting", label: "Accounting", short: "Books", icon: Scale, adminOnly: true },
-    { href: "/ledgers", label: "Party Ledgers", short: "Parties", icon: Users },
-    { href: "/settings", label: "Settings", short: "Setup", icon: Settings, adminOnly: true },
-  ].filter((i) => !i.adminOnly || user.role === "ADMIN");
-
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
+  const navItems = getNavItemsForRole(user.role);
+  const { primary: mobilePrimaryItems, more: mobileMoreItems, showMoreButton } =
+    getMobileNavPartitions(user.role);
+  const overdueBadge = formatOverdueBadge(overdueCount);
+  const moreActive = moreOpen || isAnyMoreRouteActive(pathname, mobileMoreItems);
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
@@ -133,14 +127,16 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
           </div>
         </div>
 
-        <nav className="flex flex-col gap-1 text-sm flex-1 overflow-y-auto">
+        <nav aria-label="Primary navigation" className="flex flex-col gap-1 text-sm flex-1 overflow-y-auto">
           {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.href);
+            const Icon = NAV_ICONS[item.id];
+            const active = isNavPathActive(pathname, item.href);
+            const badge = item.showOverdueBadge ? overdueBadge : null;
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={`flex items-center justify-between px-3 py-2 rounded-lg transition ${
                   active
                     ? "bg-[var(--accent)] text-[var(--fg)] font-semibold"
@@ -151,9 +147,9 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
                   <Icon className="w-4 h-4 shrink-0" />
                   <span>{item.label}</span>
                 </span>
-                {item.badge ? (
+                {badge ? (
                   <span className="text-xs px-1.5 py-0.5 rounded-full bg-red-600 text-white font-semibold tabular-nums">
-                    {item.badge}
+                    {badge}
                   </span>
                 ) : null}
               </Link>
@@ -186,7 +182,7 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col pb-20 md:pb-8">
+      <div className="flex-1 min-w-0 flex flex-col pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-8">
         <header className="sticky top-0 z-20 bg-[var(--card)] border-b border-[var(--border)] px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="md:hidden w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] flex items-center justify-center font-bold text-xs shrink-0">
@@ -200,23 +196,9 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggleTheme}
-              className="md:hidden p-1.5 rounded-lg border border-[var(--border)]"
-              aria-label="Toggle theme"
-            >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-            <button
-              onClick={handleLogout}
-              className="md:hidden p-1.5 rounded-lg border border-[var(--border)]"
-              aria-label="Sign out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-            {headerAction}
-          </div>
+          {headerAction && (
+            <div className="flex items-center gap-2 shrink-0">{headerAction}</div>
+          )}
         </header>
 
         <main className="p-4 md:p-6 space-y-5 min-w-0">
@@ -225,29 +207,67 @@ export function AppShell({ title, subtitle, headerAction, children }: AppShellPr
       </div>
 
       {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--card)] border-t border-[var(--border)] grid grid-cols-5 px-1 py-1.5">
-        {navItems.slice(0, 5).map((item) => {
-          const Icon = item.icon;
-          const active = isActive(item.href);
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--card)] border-t border-[var(--border)] grid grid-cols-5 px-1 pt-1 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+      >
+        {mobilePrimaryItems.map((item) => {
+          const Icon = NAV_ICONS[item.id];
+          const active = isNavPathActive(pathname, item.href);
+          const badge = item.showOverdueBadge ? overdueBadge : null;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center py-1 gap-0.5 text-xs relative ${
+              aria-current={active ? "page" : undefined}
+              className={`min-h-[48px] min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-tight transition ${
                 active ? "text-[var(--primary)] font-semibold" : "text-[var(--muted)]"
               }`}
             >
-              <Icon className="w-4 h-4" />
-              <span>{item.short}</span>
-              {item.badge ? (
-                <span className="absolute top-0 right-3 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center font-bold">
-                  {item.badge}
-                </span>
-              ) : null}
+              <span className="relative inline-flex items-center justify-center">
+                <Icon className="w-5 h-5" />
+                {badge ? (
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] leading-none flex items-center justify-center font-bold tabular-nums">
+                    {badge}
+                  </span>
+                ) : null}
+              </span>
+              <span className="max-w-full truncate">{item.short}</span>
             </Link>
           );
         })}
+        {showMoreButton && (
+          <button
+            ref={moreTriggerRef}
+            type="button"
+            onClick={() => setMoreOpen((prev) => !prev)}
+            aria-expanded={moreOpen}
+            aria-controls={MORE_DRAWER_ID}
+            aria-haspopup="dialog"
+            className={`min-h-[48px] min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-tight transition ${
+              moreActive ? "text-[var(--primary)] font-semibold" : "text-[var(--muted)]"
+            }`}
+          >
+            <Menu className="w-5 h-5" />
+            <span className="max-w-full truncate">More</span>
+          </button>
+        )}
       </nav>
+
+      <MobileMoreDrawer
+        id={MORE_DRAWER_ID}
+        open={moreOpen}
+        pathname={pathname}
+        items={mobileMoreItems}
+        userName={user.name}
+        userRole={user.role}
+        companyName={company?.name}
+        isDark={isDark}
+        triggerRef={moreTriggerRef}
+        onClose={closeMore}
+        onToggleTheme={toggleTheme}
+        onLogout={handleLogout}
+      />
     </div>
   );
 }
