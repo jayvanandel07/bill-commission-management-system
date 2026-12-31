@@ -1,11 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { setSessionCookie, signSessionToken, verifyPassword } from "@/lib/auth";
+import {
+  MAX_PASSWORD_LENGTH,
+  setSessionCookie,
+  signSessionToken,
+  verifyPassword,
+} from "@/lib/auth";
+import {
+  LOGIN_IP_EMAIL_MAX,
+  LOGIN_IP_MAX,
+  LOGIN_WINDOW_MS,
+  checkRateLimit,
+  getClientIp,
+  resetRateLimit,
+} from "@/lib/rate-limit";
 
 const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(1),
+  password: z.string().min(1).max(MAX_PASSWORD_LENGTH),
 });
 
 export async function POST(req: NextRequest) {
@@ -17,6 +30,38 @@ export async function POST(req: NextRequest) {
     }
 
     const email = parsed.data.email.trim().toLowerCase();
+    const ip = getClientIp(req.headers);
+    const ipKey = `login:ip:${ip}`;
+    const ipEmailKey = `login:ip_email:${ip}:${email}`;
+
+    const ipLimit = checkRateLimit(ipKey, LOGIN_IP_MAX, LOGIN_WINDOW_MS);
+    if (!ipLimit.allowed) {
+      return NextResponse.json(
+        {
+          error: "Too many login attempts. Please try again later.",
+          retryAfterSeconds: ipLimit.retryAfterSeconds,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(ipLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
+    const ipEmailLimit = checkRateLimit(ipEmailKey, LOGIN_IP_EMAIL_MAX, LOGIN_WINDOW_MS);
+    if (!ipEmailLimit.allowed) {
+      return NextResponse.json(
+        {
+          error: "Too many login attempts. Please try again later.",
+          retryAfterSeconds: ipEmailLimit.retryAfterSeconds,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(ipEmailLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !user.isActive) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
@@ -27,15 +72,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
     }
 
+    resetRateLimit(ipEmailKey);
+
     const token = await signSessionToken({
       userId: user.id,
       companyId: user.companyId,
       email: user.email,
       name: user.name,
       role: user.role,
+      tokenVersion: user.tokenVersion,
     });
-    const proto = req.headers.get("x-forwarded-proto") || new URL(req.url).protocol.replace(":", "");
-    await setSessionCookie(token, proto === "https");
+    await setSessionCookie(token);
 
     return NextResponse.json({
       user: {

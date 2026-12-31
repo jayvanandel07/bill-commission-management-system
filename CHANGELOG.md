@@ -4,6 +4,7 @@ All notable changes to **HarborBooks (`bill-commission-management-system`)** are
 
 ## [Unreleased]
 
+- **Auth hardening (`fix/auth-hardening`):** Pinned JWT verification to `HS256`, added `User.tokenVersion` revocation, derived cookie `secure` strictly from runtime config, added per-IP/email login rate limiting (`429` + `Retry-After`) in `src/lib/rate-limit.ts`, enforced `MAX_PASSWORD_LENGTH = 128` before `bcryptjs`, stripped `tokenVersion` from `/api/auth/me`, and removed hardcoded demo credentials from `/login` (#33).
 - **Mobile bottom nav & `More` drawer (`fix/mobile-appshell-bottom-nav`):** Replaced `AppShell`'s truncated 5-slot mobile nav with a uniform 5-column bar (4 primary tabs + `More` dialog drawer with `>= 44px` tap targets, `Escape`/focus management, and safe-area padding), kept `ADMIN` routes strictly hidden from `OPERATOR`, clamped overdue badges at `99+`, and extracted testable helpers into `src/lib/navigation.ts` (#29).
 
 - **Production `SESSION_SECRET` enforcement (`feat/require-session-secret-in-prod`):** Required a non-empty `SESSION_SECRET` of at least 32 bytes when `NODE_ENV === "production"` and moved secret lookup outside `verifySessionToken`'s `try/catch` so misconfiguration fails fast (#12).
