@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { hashPassword, requireApiAdmin } from "@/lib/auth";
+import { MAX_PASSWORD_LENGTH, hashPassword, requireApiAdmin } from "@/lib/auth";
 
 const createUserSchema = z.object({
   name: z.string().min(1).max(100),
   email: z.string().email(),
-  password: z.string().min(6),
+  password: z.string().min(6).max(MAX_PASSWORD_LENGTH),
   role: z.enum(["ADMIN", "OPERATOR"]),
 });
 

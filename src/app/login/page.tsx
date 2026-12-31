@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@harborbooks.in");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -60,6 +60,7 @@ export default function LoginPage() {
             <input
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
@@ -71,6 +72,8 @@ export default function LoginPage() {
             <input
               type="password"
               required
+              autoComplete="current-password"
+              maxLength={128}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
@@ -85,34 +88,6 @@ export default function LoginPage() {
             {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
-
-        <div className="pt-4 border-t border-[var(--border)] space-y-2 text-xs text-[var(--muted)]">
-          <div className="font-medium text-[var(--fg)]">Demo Accounts</div>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setEmail("admin@harborbooks.in");
-                setPassword("admin123");
-              }}
-              className="text-left p-2 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]"
-            >
-              <div className="font-semibold text-[var(--fg)]">Admin</div>
-              <div className="truncate">admin@harborbooks.in</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail("staff@harborbooks.in");
-                setPassword("staff123");
-              }}
-              className="text-left p-2 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]"
-            >
-              <div className="font-semibold text-[var(--fg)]">Operator</div>
-              <div className="truncate">staff@harborbooks.in</div>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

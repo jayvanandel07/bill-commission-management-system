@@ -17,8 +17,11 @@ export async function GET() {
   ]);
   const overdueCount = bills.filter((b) => b.isOverdue).length;
 
+  const { tokenVersion, ...publicUser } = session;
+  void tokenVersion;
+
   return NextResponse.json({
-    user: session,
+    user: publicUser,
     company: company
       ? { ...company, workingCapitalPool: Number(company.workingCapitalPool) }
       : null,
